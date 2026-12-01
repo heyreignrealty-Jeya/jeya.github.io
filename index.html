@@ -1,0 +1,1204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bedspace Manager</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2453c2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bedspace">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: phone-first app shell — sticky title bar, scrolling view, fixed six-tab bar; bottom sheets for every form */
+:root{
+  --bg:#eef1f5; --surface:#ffffff; --surface2:#f4f6f9; --ink:#15202b; --muted:#5b6878; --line:#dce2ea;
+  --accent:#2453c2; --accent-ink:#ffffff; --accent-soft:#e2e9fa;
+  --good:#1d8456; --good-soft:#d9efe4; --warn:#a9660a; --warn-soft:#f9ead0;
+  --bad:#c03636; --bad-soft:#f7dddd; --info:#6747c0; --info-soft:#ebe4fa; --idle:#8a96a6; --idle-soft:#e6eaf0;
+  --f-display:"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif;
+  --f-body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:12px; --tabh:64px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e131a; --surface:#161d26; --surface2:#1c2530; --ink:#e5eaf0; --muted:#94a2b4; --line:#283341;
+  --accent:#729af2; --accent-ink:#0a1222; --accent-soft:#1d2a45;
+  --good:#4fc28b; --good-soft:#15322a; --warn:#e5a74c; --warn-soft:#382a15;
+  --bad:#f07474; --bad-soft:#3b1d20; --info:#a88ef2; --info-soft:#282141; --idle:#6f7c8d; --idle-soft:#222b37; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e131a; --surface:#161d26; --surface2:#1c2530; --ink:#e5eaf0; --muted:#94a2b4; --line:#283341;
+  --accent:#729af2; --accent-ink:#0a1222; --accent-soft:#1d2a45;
+  --good:#4fc28b; --good-soft:#15322a; --warn:#e5a74c; --warn-soft:#382a15;
+  --bad:#f07474; --bad-soft:#3b1d20; --info:#a88ef2; --info-soft:#282141; --idle:#6f7c8d; --idle-soft:#222b37; color-scheme:dark}
+html{color-scheme:light}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+img{max-width:100%}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--f-mono);font-size:.92em;letter-spacing:-.02em}
+.muted{color:var(--muted)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.top-in,.wrap{max-width:820px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top-in{display:flex;align-items:center;gap:10px;padding-block:10px}
+.top-in .ttl{flex:1;min-width:0}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top h1{font-size:20px;line-height:1.2}
+.iconbtn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);display:grid;place-items:center;cursor:pointer;flex:none}
+.iconbtn svg{width:18px;height:18px}
+.sync{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--idle)}
+.sync.ok i{background:var(--good)} .sync.warn i{background:var(--warn)}
+
+main{padding-block:14px calc(var(--tabh) + 28px + env(safe-area-inset-bottom,0px))}
+.stack{display:flex;flex-direction:column;gap:14px}
+.banner{border-radius:var(--r);padding:10px 12px;font-size:13px;display:flex;gap:10px;align-items:flex-start;background:var(--warn-soft);color:var(--ink);border:1px solid color-mix(in srgb,var(--warn) 30%,transparent)}
+.banner.info{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 30%,transparent)}
+.banner b{font-weight:600}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.pad{padding:14px}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px}
+.sec-h h2{font-size:15px}
+.sec-h .lnk{font-size:13px;font-weight:600;color:var(--accent);background:none;border:0;cursor:pointer;padding:0}
+
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:640px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;min-width:0}
+.kpi .l{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.kpi .v{font-family:var(--f-display);font-size:22px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .s{font-size:12px;color:var(--muted);margin-top:2px}
+.meter{height:6px;border-radius:3px;background:var(--surface2);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:3px}
+
+.qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.qa button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:12px;font-weight:600;text-align:center;line-height:1.2}
+.qa button span.ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.qa svg{width:18px;height:18px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:13.5px;cursor:pointer;text-decoration:none;color:var(--ink);white-space:nowrap}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
+.btn.danger.armed,.btn.armed{background:var(--bad);color:#fff;border-color:var(--bad)}
+.btn.sm{min-height:32px;padding:0 10px;font-size:12.5px;border-radius:8px}
+.btn.block{width:100%}
+.btn svg{width:16px;height:16px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--muted)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{border:0;background:none;border-radius:8px;padding:7px 4px;font-weight:600;font-size:12.5px;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0/.08)}
+
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.p-good{background:var(--good-soft);color:var(--good)} .p-warn{background:var(--warn-soft);color:var(--warn)}
+.p-bad{background:var(--bad-soft);color:var(--bad)} .p-info{background:var(--info-soft);color:var(--info)}
+.p-acc{background:var(--accent-soft);color:var(--accent)} .p-idle{background:var(--idle-soft);color:var(--muted)}
+
+.list{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left;min-width:0}
+.list>.row:first-child{border-top:0}
+.row .main{flex:1;min-width:0}
+.row .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .s{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .end{text-align:right;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.row .amt{font-weight:700;font-variant-numeric:tabular-nums}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.ic-chip{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none}
+.ic-chip svg{width:17px;height:17px}
+.trig{display:flex;gap:12px;padding:12px 14px;border-top:1px solid var(--line);align-items:flex-start}
+.list>.trig:first-child{border-top:0}
+.trig .main{flex:1;min-width:0}
+.trig .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.empty{padding:22px 14px;text-align:center;color:var(--muted);font-size:13px}
+
+/* bed map */
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:3px}
+.rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:560px){.rooms{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:780px){.rooms{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.room{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px;min-width:0}
+.room-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.room-h b{font-family:var(--f-display);font-size:14px}
+.room-h span{font-size:11px;color:var(--muted)}
+.beds{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.bed{border-radius:8px;padding:7px 8px;cursor:pointer;border:1px solid transparent;text-align:left;min-width:0;display:flex;flex-direction:column;gap:1px;min-height:50px}
+.bed .code{font-family:var(--f-mono);font-size:10.5px;font-weight:600;opacity:.85}
+.bed .nm{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-vacant{background:var(--surface2);border:1px dashed var(--line);color:var(--muted)}
+.st-occupied{background:var(--good-soft);color:var(--good)}
+.st-overdue{background:var(--bad-soft);color:var(--bad)}
+.st-ending{background:var(--warn-soft);color:var(--warn)}
+.st-reserved{background:var(--info-soft);color:var(--info)}
+.bed.dim{opacity:.28}
+.lg-vacant{background:var(--surface2);border:1px dashed var(--muted)} .lg-occupied{background:var(--good)} .lg-overdue{background:var(--bad)} .lg-ending{background:var(--warn)} .lg-reserved{background:var(--info)}
+
+/* calendar */
+.cal-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.cal-h h2{font-size:16px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cal .wd{font-size:10.5px;font-weight:700;color:var(--muted);text-align:center;padding:4px 0;letter-spacing:.05em}
+.cal .d{aspect-ratio:1/1;max-width:100%;border-radius:8px;border:1px solid transparent;background:var(--surface2);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:5px;gap:3px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.cal .d.out{opacity:.35}
+.cal .d.today{border-color:var(--accent);color:var(--accent)}
+.cal .d.sel{background:var(--ink);color:var(--bg)}
+.cal .dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;max-width:90%}
+.cal .dots i{width:5px;height:5px;border-radius:50%}
+.k-movein{background:var(--good)} .k-end,.k-expired{background:var(--warn)} .k-moveout{background:var(--idle)} .k-repair,.k-repair-late,.k-repair-unsched{background:var(--info)} .k-due,.k-overdue{background:var(--bad)}
+.c-movein{background:var(--good-soft);color:var(--good)} .c-end,.c-expired{background:var(--warn-soft);color:var(--warn)} .c-moveout{background:var(--idle-soft);color:var(--muted)}
+.c-repair,.c-repair-late,.c-repair-unsched{background:var(--info-soft);color:var(--info)} .c-due,.c-overdue{background:var(--bad-soft);color:var(--bad)}
+
+/* sheet */
+.sheet-wrap{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.scrim{position:absolute;inset:0;background:rgb(8 12 18/.5)}
+.sheet{position:relative;background:var(--bg);width:100%;max-width:640px;max-height:94%;overflow-y:auto;border-radius:18px 18px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));animation:up .22s ease-out}
+@media(min-width:700px){.sheet-wrap{align-items:center}.sheet{border-radius:18px;max-height:88%}}
+@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.sheet{animation:none}}
+.sh-head{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;gap:10px;padding:14px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.sh-head h2{flex:1;font-size:17px;min-width:0}
+.sh-body{padding:14px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
+
+form.f{display:flex;flex-direction:column;gap:12px}
+.fld{display:flex;flex-direction:column;gap:5px;min-width:0}
+.fld>label,.lbl{font-size:12px;font-weight:600;color:var(--muted)}
+.fld input,.fld select,.fld textarea{width:100%;min-height:42px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 11px;font-size:15px}
+.fld textarea{min-height:76px;resize:vertical}
+.fld .hint{font-size:11.5px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fs{border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--surface);margin:0}
+.fs legend{font-size:12px;font-weight:700;padding:0 4px;color:var(--ink)}
+.check{display:flex;align-items:center;gap:8px;font-size:14px}
+.check input{width:18px;height:18px}
+.sumbox{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:6px}
+.sumbox .ln{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.sumbox .ln.tot{border-top:1px solid var(--line);padding-top:8px;margin-top:2px;font-weight:700;font-size:15.5px}
+
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13.5px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;text-align:right;font-weight:500;min-width:0;overflow-wrap:anywhere}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table.tbl{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface2);font-weight:700}
+.tbl td.r,.tbl th.r{text-align:right}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tfoot td{font-weight:700;background:var(--surface2)}
+
+/* tabs */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs-in{max-width:820px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));height:var(--tabh);padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px))}
+.tab{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;font-weight:600;color:var(--muted);cursor:pointer;position:relative;min-width:0}
+.tab svg{width:21px;height:21px}
+.tab.on{color:var(--accent)}
+.tab.on::before{content:"";position:absolute;top:0;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:var(--accent)}
+.tab .badge{position:absolute;top:8px;left:calc(50% + 6px);min-width:16px;height:16px;border-radius:8px;background:var(--bad);color:#fff;font-size:10px;display:grid;place-items:center;padding:0 4px}
+
+.menu .row .ic-chip{background:var(--accent-soft);color:var(--accent)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tabh) + 16px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;font-size:13px;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgb(0 0 0/.2)}
+.search{width:100%;min-height:42px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 12px;font-size:15px}
+.picker{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.picker input,.picker select{min-height:38px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 10px;font-size:14px}
+.prio-Urgent{background:var(--bad)} .prio-High{background:var(--warn)} .prio-Medium{background:var(--accent)} .prio-Low{background:var(--idle)}
+
+/* reports */
+.report{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:18px;min-width:0}
+.rep-head{border-bottom:2px solid var(--ink);padding-bottom:12px;display:flex;flex-direction:column;gap:2px}
+.rep-head .eyebrow{color:var(--accent)}
+.rep-head h2{font-size:21px}
+.rep-head .meta{font-size:12px;color:var(--muted)}
+.rep-sec h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;font-family:var(--f-body);font-weight:700}
+.rep-sec p{margin:0 0 6px;max-width:68ch}
+.rep-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:600px){.rep-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.rep-kpis div{background:var(--surface2);border-radius:10px;padding:10px;min-width:0}
+.rep-kpis .l{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.rep-kpis .v{font-family:var(--f-display);font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px;overflow-wrap:anywhere}
+.rep-kpis .s{font-size:11.5px;color:var(--muted)}
+.rep-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;max-width:72ch}
+.headline{font-size:15.5px;line-height:1.5;background:var(--accent-soft);border-radius:10px;padding:12px 14px;max-width:none}
+.chart svg{width:100%;height:auto;display:block}
+.chart text{fill:var(--muted);font-size:11px;font-family:var(--f-body)}
+.chart .gl{stroke:var(--line)}
+.chart .ba{fill:var(--accent)} .chart .bb{fill:var(--good)} .chart .bc{fill:var(--warn)}
+.chart-leg{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.chart-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+body.dl{padding:24px max(16px,env(safe-area-inset-left,0px))}
+body.dl .report{max-width:860px;margin:0 auto}
+
+.login{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px max(16px,env(safe-area-inset-left,0px))}
+.login-card{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.login-card h2{font-size:22px}
+.login-err{color:var(--bad);font-size:13px;min-height:1em}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+
+
+<header class="top">
+  <div class="top-in">
+    <button class="iconbtn" id="backBtn" data-act="back" aria-label="Back" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="ttl"><div class="eyebrow" id="propName">Bedspace</div><h1 id="viewTitle">Home</h1></div>
+    <div class="sync" id="sync"><i></i><span>Connecting…</span></div>
+  </div>
+</header>
+<main><div class="wrap stack" id="main"></div></main>
+<nav class="tabs" aria-label="Sections"><div class="tabs-in" id="tabs"></div></nav>
+<div class="sheet-wrap" id="sheetWrap" hidden><div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
+<div class="toast" id="toast" hidden></div>
+<div class="login" id="login" hidden><form class="login-card f" data-form="login" id="loginForm"><div><div class="eyebrow">Bedspace Manager</div><h2>Sign in</h2></div><div class="fld"><label for="lg_email">Email</label><input id="lg_email" name="email" type="email" autocomplete="username" required></div><div class="fld"><label for="lg_pw">Password</label><input id="lg_pw" name="password" type="password" autocomplete="current-password" required></div><div class="login-err" id="loginErr"></div><button class="btn pri block" type="submit">Sign in</button><button class="btn block" type="button" data-act="resetPw">Forgot password</button></form></div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- utilities ---------- */
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const _n=new Date();
+const TODAY=_n.getFullYear()+'-'+pad(_n.getMonth()+1)+'-'+pad(_n.getDate());
+const THISM=TODAY.slice(0,7);
+const addDays=(s,n)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const diffDays=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/864e5);
+const dim=p=>{const[y,m]=p.split('-').map(Number);return new Date(Date.UTC(y,m,0)).getUTCDate()};
+const lastDay=p=>p+'-'+pad(dim(p));
+const addMonths=(p,n)=>{let[y,m]=p.split('-').map(Number);m+=n;y+=Math.floor((m-1)/12);m=((m-1)%12+12)%12+1;return y+'-'+pad(m)};
+const addMonthsDate=(s,n)=>{const p=addMonths(s.slice(0,7),n);const d=Math.min(+s.slice(8),dim(p));return p+'-'+pad(d)};
+const fdate=s=>{if(!s)return '—';const[y,m,d]=s.split('-');return MON[+m-1]+' '+(+d)+', '+y};
+const fdateS=s=>{if(!s)return '—';const[,m,d]=s.split('-');return MON[+m-1]+' '+(+d)};
+const fper=p=>{const[y,m]=p.split('-');return MONL[+m-1]+' '+y};
+const fperS=p=>{const[y,m]=p.split('-');return MON[+m-1]+' '+y.slice(2)};
+const inP=(d,p)=>!!d&&d.slice(0,7)===p;
+const rel=d=>{const n=diffDays(TODAY,d);if(n===0)return 'today';if(n===1)return 'tomorrow';if(n===-1)return 'yesterday';return n>0?'in '+n+' days':Math.abs(n)+' days ago'};
+const cur=()=>S.settings.currency||'₱';
+const fm=n=>{n=+n||0;const s=Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});return (n<0?'−':'')+cur()+s};
+const fmk=n=>{n=+n||0;const a=Math.abs(n);if(a>=1e6)return (n<0?'−':'')+cur()+(a/1e6).toFixed(2)+'M';if(a>=1e4)return (n<0?'−':'')+cur()+(a/1e3).toFixed(1)+'k';return fm(n)};
+const pct=(a,b)=>b?Math.round(a/b*1000)/10:0;
+const ic=(p,extra)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"'+(extra||'')+'>'+p+'</svg>';
+const I={
+ home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+ bed:'<path d="M3 19V6M21 19v-5a3 3 0 0 0-3-3h-7v5M3 16h18"/><circle cx="7" cy="12.5" r="1.8"/>',
+ bill:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/>',
+ cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ wrench:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3 17.7 6.3 21l6.3-6.3a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+ more:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ userplus:'<circle cx="10" cy="8" r="4"/><path d="M2 21a8 8 0 0 1 14-5.3M19 14v6M16 17h6"/>',
+ cash:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+ report:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+ wallet:'<path d="M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16" cy="14" r="1.3"/>',
+ x:'<path d="M18 6L6 18M6 6l12 12"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+ in:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
+ alert:'<path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ down:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+ copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+ chev:'<path d="M9 18l6-6-6-6"/>',
+ swap:'<path d="M7 7h13l-4-4M17 17H4l4 4"/>',
+ refresh:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>'
+};
+/* Rooms come from Settings: one line per room — "name, type, beds" (e.g. "2A, Fan, 4"). Bed codes are "2A-1". */
+let ROOMLIST=[],ALLBEDS=[],TOTALBEDS=0,_roomsSrc=null;
+const bedCode=(r,n)=>r+'-'+n;
+const roomOf=c=>{c=String(c||'');const i=c.lastIndexOf('-');return i>0?c.slice(0,i):c};
+const bedNo=c=>{c=String(c||'');const i=c.lastIndexOf('-');return i>0?c.slice(i+1):''};
+const roomInfo=id=>ROOMLIST.find(r=>r.id===id);
+function parseRooms(txt){const out=[];String(txt||'').split(/\n/).forEach(l=>{const p=l.split(',').map(x=>x.trim());if(!p[0])return;const id=p[0].replace(/[^A-Za-z0-9_.]/g,'');if(!id||out.some(r=>r.id===id))return;out.push({id,type:p[1]||'',beds:Math.max(1,Math.min(12,parseInt(p[2],10)||4))})});return out}
+function buildRooms(){const src=(typeof S!=='undefined'&&S.settings.rooms)||DEFAULT_ROOMS;if(src===_roomsSrc)return;_roomsSrc=src;ROOMLIST=parseRooms(src);if(!ROOMLIST.length)ROOMLIST=parseRooms(DEFAULT_ROOMS);ALLBEDS=ROOMLIST.flatMap(r=>Array.from({length:r.beds},(_,i)=>bedCode(r.id,i+1)));TOTALBEDS=ALLBEDS.length}
+const DEFAULT_ROOMS=Array.from({length:17},(_,i)=>(i+1)+', , 4').join('\n');
+const METHODS=['Cash','GCash','Maya','Bank transfer','Check','Other'];
+const MCATS=['Plumbing','Electrical','Aircon','Furniture','Cleaning','Pest control','Structural','Other'];
+const PRIOS=['Urgent','High','Medium','Low'];
+const MSTAT=['Open','Scheduled','In progress','Done'];
+const ECATS=['Electricity','Water','Internet','Salaries','Supplies','Repairs','Taxes & permits','Other'];
+const NONCASH=['Deposit applied','Refund'];
+
+const DEFAULTS={rooms:DEFAULT_ROOMS,propertyName:'My Bedspace',address:'',currency:'₱',defaultRent:3500,dueDay:30,graceDays:5,penaltyPerDay:20,penaltyCap:500,waterRate:200,reminderDays:30,managerName:'',managerEmail:'',ownerName:'',ownerEmail:'',techName:'',techEmail:''};
+const S={tenants:[],maint:[],expenses:[],settings:Object.assign({},DEFAULTS),db:null,dl:null,local:false,
+ loaded:{tenants:false,maint:false,expenses:false,settings:false},slow:false,view:'home',stack:[],
+ ui:{billPeriod:THISM,billTab:'bills',bedFilter:'all',calMonth:THISM,calDay:TODAY,tFilter:'active',tQ:'',mFilter:'active',rep:'monthly',repMonth:THISM,repYear:TODAY.slice(0,4),repQ:Math.floor((+TODAY.slice(5,7)-1)/3)+1,expMonth:THISM},
+ sheetLive:null};
+
+/* ---------- persistence ---------- */
+const COLL={tenants:'tenants',maint:'maintenance',expenses:'expenses'};
+const queues={};
+function saveErr(e){const c=e&&e.code;toast(c==='permission-denied'?'Your account isn\'t allowed to save. Add your email to the database rules (see setup guide).':c==='quota_exceeded'||c==='resource-exhausted'?'Storage is full. Delete old records and try again.':c==='invalid_argument'?'You don\'t have permission to save changes here.':'Couldn\'t save. Check your connection and try again.');}
+function put(key,obj){
+  const arr=S[key];const i=arr.findIndex(x=>x.id===obj.id);const c=clone(obj);
+  if(i>=0)arr[i]=c;else arr.push(c);
+  render();
+  if(!S.db)return Promise.resolve();
+  const path=COLL[key]+'/'+obj.id;const data=clone(obj);
+  queues[path]=(queues[path]||Promise.resolve()).then(()=>S.db.collection(COLL[key]).doc(obj.id).set(data)).catch(saveErr);
+  return queues[path];
+}
+function del(key,id){
+  S[key]=S[key].filter(x=>x.id!==id);render();
+  if(!S.db)return Promise.resolve();
+  const path=COLL[key]+'/'+id;
+  queues[path]=(queues[path]||Promise.resolve()).then(()=>S.db.collection(COLL[key]).doc(id).delete()).catch(saveErr);
+  return queues[path];
+}
+function saveSettings(s){S.settings=Object.assign({},DEFAULTS,s);render();if(S.db)return S.db.doc('settings/main').set(clone(S.settings)).catch(saveErr);return Promise.resolve();}
+
+/* ---------- domain ---------- */
+const billTotal=b=>sum((b.items||[]).map(i=>i.amount));
+/* Payments are applied oldest bill first, in date order, so we know the day each bill was fully paid.
+   Rent bills that stay unpaid past the grace period earn a daily penalty (capped per bill/month),
+   which stops growing on the day the bill is paid (or the move-out date). Penalties then join the
+   ledger by date and payments settle everything oldest first. */
+function penaltyFor(due,endDate){const s=S.settings;const late=diffDays(due,endDate)-(+s.graceDays||0);if(late<=0)return {days:0,amt:0};return {days:late,amt:Math.min(+s.penaltyCap||0,late*(+s.penaltyPerDay||0))}}
+function ledger(t){
+  const base=(t.bills||[]).slice().sort((a,b)=>(a.due||'').localeCompare(b.due||''));
+  const pays=(t.payments||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  const tot=base.map(billTotal);const rem=tot.slice();const paidOn=base.map(()=>null);
+  let pool=0,bi=0;
+  for(const p of pays){pool+=+p.amount||0;
+    while(bi<base.length&&pool>0.005){const a=Math.min(pool,rem[bi]);rem[bi]-=a;pool-=a;if(rem[bi]<=0.005){rem[bi]=0;paidOn[bi]=p.date;bi++}}
+    while(bi<base.length&&rem[bi]<=0.005){paidOn[bi]=paidOn[bi]||(base[bi].due);bi++}}
+  const stopAt=t.status!=='active'&&t.moveOut?(t.moveOut<TODAY?t.moveOut:TODAY):TODAY;
+  const rows=base.map((b,i)=>{const a=tot[i]-rem[i];const st=rem[i]<=0.005?'paid':a>0.005?'partial':'unpaid';
+    let pen=null;if(b.kind==='rent'&&b.due){const end=paidOn[i]&&paidOn[i]<stopAt?paidOn[i]:stopAt;const p=penaltyFor(b.due,end);if(p.amt>0)pen={days:p.days,amt:p.amt,waived:!!b.penaltyWaived,stopped:!!paidOn[i]||end!==TODAY}}
+    return Object.assign({},b,{total:tot[i],alloc:a,status:st,overdue:st!=='paid'&&b.due<TODAY,pen})});
+  const penRows=[];
+  rows.forEach(r=>{if(r.pen&&!r.pen.waived){const d=addDays(r.due,(+S.settings.graceDays||0)+1);
+    penRows.push({id:'pen-'+r.id,forBill:r.id,kind:'penalty',period:d.slice(0,7),due:d,label:'Late penalty – '+String(r.label||'').replace(/^Rent – /,''),
+      items:[{label:r.pen.days+' day'+(r.pen.days===1?'':'s')+' × '+fm(S.settings.penaltyPerDay)+(r.pen.amt>=+S.settings.penaltyCap?' (max)':''),amount:r.pen.amt}],total:r.pen.amt,days:r.pen.days,accruing:!r.pen.stopped})}});
+  const all=rows.concat(penRows).sort((a,b)=>(a.due||'').localeCompare(b.due||''));
+  const paid=sum(pays.map(p=>p.amount));
+  let left=paid;all.forEach(r=>{const a=Math.max(0,Math.min(left,r.total));left-=a;r.alloc=a;r.status=a>=r.total-0.005?'paid':a>0.005?'partial':'unpaid';r.overdue=r.status!=='paid'&&r.due<TODAY});const billed=sum(all.map(r=>r.total));
+  const od=all.filter(r=>r.overdue);
+  return {bills:all,pays,billed,paid,penalties:sum(penRows.map(r=>r.total)),balance:Math.round((billed-paid)*100)/100,overdue:sum(od.map(r=>r.total-r.alloc)),oldestDue:od.length?od[0].due:null};
+}
+/* Proration on a 30-day basis: a tenant who starts after the 1st pays rent and water for the days left in that month. */
+function prorateDays(date){const P=date.slice(0,7);const d=+date.slice(8);if(d<=1)return 30;return Math.min(30,dim(P)-d+1)}
+function firstBillItems(rent,moveIn){
+  const days=prorateDays(moveIn);const w=+S.settings.waterRate||0;
+  if(days>=30)return [{label:'Monthly rent',amount:+rent},...(w?[{label:'Water (fixed)',amount:w}]:[])];
+  const r=Math.round(rent*days/30*100)/100,wa=Math.round(w*days/30*100)/100;
+  return [{label:'Rent, prorated '+days+'/30 days',amount:r},...(w?[{label:'Water, prorated '+days+'/30 days',amount:wa}]:[])];
+}
+const penaltyRule=()=>'Due every '+ord(S.settings.dueDay)+' (last day in shorter months) · '+S.settings.graceDays+'-day grace · '+fm(S.settings.penaltyPerDay)+'/day penalty from day '+((+S.settings.graceDays||0)+1)+', max '+fm(S.settings.penaltyCap)+' per month';
+const dueFor=P=>P+'-'+pad(Math.min(+S.settings.dueDay||30,dim(P)));
+const isLiving=(t,d)=>t.moveIn<=d&&(t.status==='active'||(t.moveOut&&t.moveOut>d));
+const bedsHeld=t=>t.wholeRoom?((roomInfo(roomOf(t.bedId))||{beds:1}).beds):1;
+const occupancyOn=d=>sum(S.tenants.filter(t=>isLiving(t,d)).map(bedsHeld));
+const actives=()=>S.tenants.filter(t=>t.status==='active');
+const occupantOf=code=>S.tenants.find(t=>t.status==='active'&&(t.bedId===code||(t.wholeRoom&&roomOf(t.bedId)===roomOf(code))));
+const tById=id=>S.tenants.find(t=>t.id===id);
+const mById=id=>S.maint.find(m=>m.id===id);
+const bedLabel=c=>{if(!c)return '';const ri=roomInfo(roomOf(c));const ty=ri&&ri.type?' ('+ri.type+')':'';if(S.tenants.some(t=>t.bedId===c&&t.wholeRoom))return 'Room '+roomOf(c)+ty+' · whole room';return 'Room '+roomOf(c)+ty+' · Bed '+bedNo(c)};
+function bedState(code){
+  const t=occupantOf(code);if(!t)return {state:'vacant'};
+  if(t.moveIn>TODAY)return {state:'reserved',t};
+  const L=ledger(t);if(L.overdue>0)return {state:'overdue',t,L};
+  if(t.contractEnd&&diffDays(TODAY,t.contractEnd)<=(+S.settings.reminderDays||30))return {state:'ending',t,L};
+  return {state:'occupied',t,L};
+}
+function tenantStatus(t){
+  if(t.status!=='active')return ['Moved out','p-idle'];
+  if(t.moveIn>TODAY)return ['Reserved','p-info'];
+  const L=ledger(t);if(L.overdue>0)return ['Overdue','p-bad'];
+  if(t.contractEnd&&t.contractEnd<TODAY)return ['Holdover','p-warn'];
+  if(t.contractEnd&&diffDays(TODAY,t.contractEnd)<=(+S.settings.reminderDays||30))return ['Ending soon','p-warn'];
+  return ['Active','p-good'];
+}
+const vacantBeds=()=>ALLBEDS.filter(c=>!occupantOf(c));
+
+/* ---------- links: email + calendar triggers ---------- */
+const enc=encodeURIComponent;
+const gmail=(to,su,body)=>'https://mail.google.com/mail/?view=cm&fs=1&to='+enc(to||'')+'&su='+enc(su||'')+'&body='+enc(body||'');
+const gcal=(title,date,details,guests)=>{const d=date.replace(/-/g,'');const e=addDays(date,1).replace(/-/g,'');return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+enc(title)+'&dates='+d+'/'+e+'&details='+enc(details||'')+(guests?'&add='+enc(guests):'')};
+const sig=()=>'\n\nThank you,\n'+(S.settings.managerName||'Property Management')+'\n'+S.settings.propertyName+(S.settings.address?'\n'+S.settings.address:'');
+const aLink=(href,label,icon,cls)=>'<a class="btn sm '+(cls||'')+'" href="'+esc(href)+'" target="_blank" rel="noopener">'+(icon?ic(I[icon]):'')+esc(label)+'</a>';
+const T={
+ welcome:t=>[t.email,'Welcome to '+S.settings.propertyName,'Hi '+t.name.split(' ')[0]+',\n\nWelcome! Your bedspace details:\n\nBed: '+bedLabel(t.bedId)+'\nMove-in date: '+fdate(t.moveIn)+'\nContract end: '+fdate(t.contractEnd)+'\nMonthly rent: '+fm(t.rent)+'\nWater: '+fm(S.settings.waterRate)+' per 30 days (fixed)\nRent is due every '+ord(S.settings.dueDay)+' of the month (last day in shorter months), with a '+S.settings.graceDays+'-day grace period. A penalty of '+fm(S.settings.penaltyPerDay)+' per day applies from the '+ord((+S.settings.graceDays||0)+1)+' day after the due date, up to '+fm(S.settings.penaltyCap)+' per month.\nSecurity deposit held: '+fm(t.deposit)+sig()],
+ renewal:t=>[t.email,'Contract renewal – '+bedLabel(t.bedId),'Hi '+t.name.split(' ')[0]+',\n\nYour bedspace contract for '+bedLabel(t.bedId)+' ends on '+fdate(t.contractEnd)+'.\n\nPlease let us know by replying to this email whether you plan to renew or move out, so we can prepare your contract or move-out settlement.'+sig()],
+ expired:t=>[t.email,'Your contract has ended – '+bedLabel(t.bedId),'Hi '+t.name.split(' ')[0]+',\n\nYour bedspace contract ended on '+fdate(t.contractEnd)+'. Please visit the office this week to sign a renewal or schedule your move-out.'+sig()],
+ overdue:(t,L)=>[t.email,'Payment reminder – '+fm(L.balance)+' due','Hi '+t.name.split(' ')[0]+',\n\nThis is a reminder that your account for '+bedLabel(t.bedId)+' has an outstanding balance of '+fm(L.balance)+' (overdue since '+fdate(L.oldestDue)+').\n\n'+L.bills.filter(b=>b.status!=='paid').map(b=>'• '+b.label+' – '+fm(b.total-b.alloc)+' (due '+fdate(b.due)+')').join('\n')+'\n\nPlease settle at your earliest convenience. A penalty of '+fm(S.settings.penaltyPerDay)+' per day applies from the '+ord((+S.settings.graceDays||0)+1)+' day after the due date (maximum '+fm(S.settings.penaltyCap)+' per month) and keeps adding up until paid.'+sig()],
+ receipt:(t,p,L)=>[t.email,'Payment receipt – '+fm(p.amount),'Hi '+t.name.split(' ')[0]+',\n\nWe received your payment.\n\nAmount: '+fm(p.amount)+'\nDate: '+fdate(p.date)+'\nMethod: '+p.method+(p.ref?'\nReference: '+p.ref:'')+'\nBed: '+bedLabel(t.bedId)+'\n\nRemaining balance: '+fm(Math.max(0,L.balance))+(L.balance<0?'\nCredit on account: '+fm(-L.balance):'')+sig()],
+ statement:(t,L)=>[t.email,'Statement of account – '+t.name,'Hi '+t.name.split(' ')[0]+',\n\nStatement of account for '+bedLabel(t.bedId)+' as of '+fdate(TODAY)+':\n\n'+L.bills.slice(-6).map(b=>'• '+b.label+' ('+fdate(b.due)+'): '+fm(b.total)+' – '+b.status).join('\n')+'\n\nTotal billed: '+fm(L.billed)+'\nTotal paid: '+fm(L.paid)+'\nBalance: '+fm(L.balance)+sig()],
+ settlement:(t)=>{const s=t.settlement||{};return [t.email,'Move-out settlement – '+t.name,'Hi '+t.name.split(' ')[0]+',\n\nHere is your move-out settlement for '+bedLabel(t.bedId)+' (moved out '+fdate(t.moveOut)+'):\n\nOutstanding balance before move-out: '+fm(s.priorBalance)+'\nFinal charges: '+fm(s.charges)+(s.items&&s.items.length?'\n'+s.items.map(i=>'  • '+i.label+': '+fm(i.amount)).join('\n'):'')+'\nSecurity deposit applied: −'+fm(s.depositApplied)+'\n\n'+(s.net>0?'Amount due from you: '+fm(s.net)+'\nCollected at move-out: '+fm(s.collected):s.net<0?'Refund to you: '+fm(-s.net):'Account fully settled.')+sig()]},
+ repairTech:m=>[m.assigneeEmail||S.settings.techEmail,'['+m.priority+'] Maintenance: '+m.title+' – Room '+m.room,'Hi '+(m.assigneeName||S.settings.techName||'')+',\n\nA maintenance job has been '+(m.scheduledDate?'scheduled':'logged')+':\n\nJob: '+m.title+'\nLocation: Room '+m.room+(m.bed?' · Bed '+m.bed:' (whole room)')+'\nCategory: '+m.category+'\nPriority: '+m.priority+'\nReported: '+fdate(m.reportedDate)+(m.reportedBy?' by '+m.reportedBy:'')+(m.scheduledDate?'\nSchedule: '+fdate(m.scheduledDate):'')+'\n\nDetails:\n'+(m.description||'—')+'\n\nPlease confirm your availability.'+sig()],
+ repairOwner:m=>[S.settings.ownerEmail,'Maintenance update: '+m.title+' – Room '+m.room+' ('+m.status+')','Hi '+(S.settings.ownerName||'')+',\n\nMaintenance update for '+S.settings.propertyName+':\n\nJob: '+m.title+'\nRoom '+m.room+(m.bed?' · Bed '+m.bed:'')+'\nCategory: '+m.category+' · Priority: '+m.priority+'\nStatus: '+m.status+(m.scheduledDate?'\nScheduled: '+fdate(m.scheduledDate):'')+(m.completedDate?'\nCompleted: '+fdate(m.completedDate):'')+(m.cost?'\nCost: '+fm(m.cost):'')+'\n\n'+(m.description||'')+sig()]
+};
+const ord=n=>{n=+n;const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
+const mailBtn=(arr,label)=>arr[0]||label?aLink(gmail(arr[0],arr[1],arr[2]),label||'Email','mail'):'';
+
+/* ---------- triggers (reminders) ---------- */
+function triggers(){
+  const out=[];const rd=+S.settings.reminderDays||30;
+  for(const t of actives()){
+    const dIn=diffDays(TODAY,t.moveIn);
+    if(dIn>=0&&dIn<=14)out.push({kind:'movein',sev:2,date:t.moveIn,title:t.name+' moves in',sub:bedLabel(t.bedId),t});
+    if(t.contractEnd){const d=diffDays(TODAY,t.contractEnd);
+      if(d<0)out.push({kind:'expired',sev:1,date:t.contractEnd,title:'Contract expired: '+t.name,sub:bedLabel(t.bedId)+' · holdover',t});
+      else if(d<=rd)out.push({kind:'end',sev:d<=7?1:3,date:t.contractEnd,title:'Contract ends: '+t.name,sub:bedLabel(t.bedId),t});}
+    const L=ledger(t);if(L.overdue>0)out.push({kind:'overdue',sev:0,date:L.oldestDue,title:'Overdue: '+t.name,sub:fm(L.balance)+' balance · '+bedLabel(t.bedId),t,L});
+  }
+  for(const m of S.maint.filter(m=>m.status!=='Done')){
+    if(m.scheduledDate){const d=diffDays(TODAY,m.scheduledDate);
+      if(d<0)out.push({kind:'repair-late',sev:1,date:m.scheduledDate,title:'Repair past schedule: '+m.title,sub:'Room '+m.room+' · '+m.priority,m});
+      else if(d<=7)out.push({kind:'repair',sev:2,date:m.scheduledDate,title:'Repair scheduled: '+m.title,sub:'Room '+m.room+' · '+m.priority,m});}
+    else if(m.priority==='Urgent'||m.priority==='High')out.push({kind:'repair-unsched',sev:1,date:m.reportedDate,title:'Not yet scheduled: '+m.title,sub:'Room '+m.room+' · '+m.priority,m});
+  }
+  return out.sort((a,b)=>a.sev-b.sev||a.date.localeCompare(b.date));
+}
+const KIND_IC={movein:'in',end:'clock',expired:'alert',overdue:'cash',repair:'wrench','repair-late':'alert','repair-unsched':'wrench',moveout:'out',due:'bill'};
+function trigRow(tr){
+  const t=tr.t,m=tr.m;let acts='';
+  if(t){
+    if(tr.kind==='movein'){acts+=aLink(gcal('Move-in: '+t.name+' ('+t.bedId+')',t.moveIn,'Bed '+bedLabel(t.bedId)+'\nPhone: '+(t.phone||'')+'\nCollect: advance + deposit'),'Calendar','cal');acts+=mailBtn(T.welcome(t),'Welcome email');}
+    if(tr.kind==='end'){acts+=aLink(gcal('Contract ends: '+t.name+' ('+t.bedId+')',t.contractEnd,'Renew or move-out settlement for '+bedLabel(t.bedId)),'Calendar','cal');acts+=mailBtn(T.renewal(t),'Renewal email');acts+='<button class="btn sm" data-act="renew" data-id="'+t.id+'">Renew</button>';}
+    if(tr.kind==='expired'){acts+=mailBtn(T.expired(t),'Email tenant');acts+='<button class="btn sm" data-act="renew" data-id="'+t.id+'">Renew</button><button class="btn sm" data-act="moveout" data-id="'+t.id+'">Move out</button>';}
+    if(tr.kind==='overdue'){acts+=mailBtn(T.overdue(t,tr.L),'Send reminder');acts+='<button class="btn sm" data-act="pay" data-id="'+t.id+'">Record payment</button>';}
+  }
+  if(m){acts+=mailBtn(T.repairTech(m),'Email technician');if(m.scheduledDate)acts+=aLink(gcal('Repair: '+m.title+' – Room '+m.room,m.scheduledDate,m.description||'',m.assigneeEmail),'Calendar','cal');acts+='<button class="btn sm" data-act="repair" data-id="'+m.id+'">Open</button>';}
+  const when=tr.kind==='overdue'?'since '+fdateS(tr.date):rel(tr.date);
+  return '<div class="trig"><span class="ic-chip c-'+tr.kind+'">'+ic(I[KIND_IC[tr.kind]]||I.clock)+'</span><div class="main"><div class="row-like" '+(t?'data-act="tenant" data-id="'+t.id+'"':'data-act="repair" data-id="'+m.id+'"')+' style="cursor:pointer"><div style="font-weight:600">'+esc(tr.title)+'</div><div class="muted" style="font-size:12.5px">'+esc(tr.sub)+' · '+esc(when)+'</div></div><div class="acts">'+acts+'</div></div></div>';
+}
+
+/* ---------- report math ---------- */
+function periodStats(P){
+  const start=P+'-01',end=lastDay(P);
+  let billed=0,collected=0,depApplied=0,refunds=0,rentBilled=0,penBilled=0;const pays=[];
+  for(const t of S.tenants){
+    for(const b of ledger(t).bills)if(b.period===P){billed+=b.total;if(b.kind==='penalty')penBilled+=b.total;rentBilled+=sum((b.items||[]).filter(i=>/rent/i.test(i.label)).map(i=>i.amount));}
+    for(const p of t.payments||[])if(inP(p.date,P)){if(p.method==='Deposit applied')depApplied+=+p.amount;else if(p.method==='Refund')refunds+=-p.amount;else{collected+=+p.amount;pays.push(Object.assign({t},p));}}
+  }
+  const ref=end<TODAY?end:(start<=TODAY?TODAY:end);
+  const occ=occupancyOn(ref);
+  const moveIns=S.tenants.filter(t=>inP(t.moveIn,P));
+  const moveOuts=S.tenants.filter(t=>t.status!=='active'&&inP(t.moveOut,P));
+  const mOpened=S.maint.filter(m=>inP(m.reportedDate,P));
+  const mDone=S.maint.filter(m=>m.status==='Done'&&inP(m.completedDate,P));
+  const mCost=sum(mDone.map(m=>m.cost));
+  const exps=S.expenses.filter(e=>inP(e.date,P));const expTotal=sum(exps.map(e=>e.amount));
+  const opex=expTotal+mCost;
+  return {P,billed,rentBilled,penBilled,collected,depApplied,refunds,pays:pays.sort((a,b)=>a.date.localeCompare(b.date)),occ,occPct:pct(occ,TOTALBEDS),moveIns,moveOuts,mOpened,mDone,mCost,exps,expTotal,opex,noi:collected-opex,rate:pct(collected,billed)};
+}
+function allArrears(){return S.tenants.map(t=>({t,L:ledger(t)})).filter(x=>x.L.balance>0.5).sort((a,b)=>b.L.balance-a.L.balance)}
+const catSum=(items,key,val)=>{const m={};for(const i of items){const k=i[key]||'Other';m[k]=(m[k]||0)+(+i[val]||0)}return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+function niceMax(v){if(v<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(v)));for(const m of [1,1.5,2,2.5,3,4,5,6,8,10])if(m*p>=v)return m*p;return 10*p}
+function barChart(rows,series){ // rows:[{label, vals:[]}], series:[{name,cls}]
+  const W=640,H=230,L=52,R=8,Tp=10,B=26;const max=niceMax(Math.max(1,...rows.flatMap(r=>r.vals)));
+  const iw=W-L-R,ih=H-Tp-B;const gw=iw/rows.length;const n=series.length;const bw=Math.min(28,(gw*0.72)/n);
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Bar chart">';
+  for(let k=0;k<=4;k++){const v=max*k/4;const y=Tp+ih-ih*k/4;s+='<line class="gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'"/><text x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end">'+esc(fmk(v))+'</text>';}
+  rows.forEach((r,i)=>{const gx=L+gw*i+gw/2-(bw*n)/2;r.vals.forEach((v,j)=>{const h=ih*(Math.max(0,v)/max);s+='<rect class="'+series[j].cls+'" x="'+(gx+j*bw+1).toFixed(1)+'" y="'+(Tp+ih-h).toFixed(1)+'" width="'+(bw-2).toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2"><title>'+esc(series[j].name+' '+r.label+': '+fm(v))+'</title></rect>'});
+    s+='<text x="'+(L+gw*i+gw/2)+'" y="'+(H-8)+'" text-anchor="middle">'+esc(r.label)+'</text>';});
+  s+='</svg>';
+  return '<div class="chart">'+s+'<div class="chart-leg">'+series.map(x=>'<span><i class="'+x.cls.replace('b','l')+'" style="background:var(--'+({ba:'accent',bb:'good',bc:'warn'}[x.cls])+')"></i>'+esc(x.name)+'</span>').join('')+'</div></div>';
+}
+const tbl=(head,rows,foot,rightCols)=>{rightCols=rightCols||[];const th=head.map((h,i)=>'<th'+(rightCols.includes(i)?' class="r"':'')+'>'+esc(h)+'</th>').join('');
+  const tr=r=>'<tr>'+r.map((c,i)=>'<td'+(rightCols.includes(i)?' class="r"':'')+'>'+c+'</td>').join('')+'</tr>';
+  return '<div class="tbl-wrap"><table class="tbl"><thead><tr>'+th+'</tr></thead><tbody>'+(rows.length?rows.map(tr).join(''):'<tr><td colspan="'+head.length+'" class="muted">None</td></tr>')+'</tbody>'+(foot?'<tfoot>'+tr(foot)+'</tfoot>':'')+'</table></div>'};
+
+/* ---------- rendering ---------- */
+const TABS=[['home','Home','home'],['beds','Beds','bed'],['billing','Billing','bill'],['calendar','Calendar','cal'],['repairs','Repairs','wrench'],['more','More','more']];
+const TITLES={home:'Overview',beds:'Bed map',billing:'Billing & payments',calendar:'Calendar',repairs:'Maintenance',more:'More',tenants:'Tenants',reports:'Reports',expenses:'Expenses',settings:'Settings'};
+const PARENT={tenants:'more',reports:'more',expenses:'more',settings:'more'};
+function allLoaded(){return Object.values(S.loaded).every(Boolean)}
+function render(){
+  buildRooms();
+  $('#propName').textContent=S.settings.propertyName+' · '+fdate(TODAY);
+  $('#viewTitle').textContent=TITLES[S.view];
+  $('#backBtn').hidden=!PARENT[S.view];
+  const top=PARENT[S.view]||S.view;
+  const od=actives().filter(t=>ledger(t).overdue>0).length;
+  const openR=S.maint.filter(m=>m.status!=='Done'&&(m.priority==='Urgent')).length;
+  $('#tabs').innerHTML=TABS.map(([k,l,i])=>'<button class="tab'+(top===k?' on':'')+'" data-act="nav" data-v="'+k+'" aria-label="'+l+'">'+ic(I[i])+'<span>'+l+'</span>'+(k==='billing'&&od?'<span class="badge">'+od+'</span>':'')+(k==='repairs'&&openR?'<span class="badge">'+openR+'</span>':'')+'</button>').join('');
+  const sy=$('#sync');
+  if(S.local){sy.className='sync warn';sy.innerHTML='<i></i><span>This device only</span>'}
+  else if(!allLoaded()){sy.className='sync'+(S.slow?' warn':'');sy.innerHTML='<i></i><span>'+(S.slow?'Can\'t reach storage':'Loading…')+'</span>'}
+  else{sy.className='sync ok';sy.innerHTML='<i></i><span>Saved</span>'}
+  let h='';
+  if(S.local)h+='<div class="banner"><div><b>Saved on this device only.</b> Records stay in this browser and won\'t appear on other phones. Connect Firebase (see the setup guide) to sync and protect your data with a login. Back up regularly in More → Settings.</div></div>';
+  if(S.dbError)h+='<div class="banner"><div><b>Can\'t read your data.</b> '+esc(S.dbError)+'</div></div>';
+  if(allLoaded()&&!S.tenants.length&&S.view==='home')h+='<div class="banner info"><div><b>Welcome.</b> Add your first tenant with “New tenant”, or bring over your records from More → Settings → Restore from backup.</div></div>';
+  if(S.tenants.some(t=>t.sample)||S.maint.some(m=>m.sample)||S.expenses.some(e=>e.sample))h+='<div class="banner info"><div><b>Example data.</b> These tenants, bills and repairs are samples so you can try every screen. Clear them in More → Settings before entering your real records.</div></div>';
+  h+=(V[S.view]||V.home)();
+  $('#main').innerHTML=h;
+  if(S.sheetLive&&!$('#sheetWrap').hidden)S.sheetLive();
+}
+const V={};
+
+V.home=()=>{
+  const living=occupancyOn(TODAY);const reserved=sum(actives().filter(t=>t.moveIn>TODAY).map(bedsHeld));
+  const ps=periodStats(THISM);const arr=allArrears();const overdue=sum(actives().map(t=>ledger(t).overdue));
+  const openR=S.maint.filter(m=>m.status!=='Done');const urgent=openR.filter(m=>m.priority==='Urgent'||m.priority==='High').length;
+  const trig=triggers();
+  let h='<div class="kpis">'+
+   kpi('Occupancy',living+'/'+TOTALBEDS,pct(living,TOTALBEDS)+'% · '+(TOTALBEDS-living-reserved)+' vacant'+(reserved?' · '+reserved+' reserved':''),pct(living,TOTALBEDS))+
+   kpi('Collected · '+MON[+THISM.slice(5)-1],fmk(ps.collected),'of '+fmk(ps.billed)+' billed ('+ps.rate+'%)',Math.min(100,ps.rate))+
+   kpi('Overdue',fmk(overdue),arr.filter(x=>x.t.status==='active'&&ledger(x.t).overdue>0).length+' tenants behind')+
+   kpi('Open repairs',String(openR.length),urgent+' high or urgent')+'</div>';
+  h+='<div class="qa">'+qa('newTenant','userplus','New tenant')+qa('pay','cash','Record payment')+qa('newRepair','wrench','Repair request')+qa('nav','report','Reports','reports')+'</div>';
+  h+='<section><div class="sec-h"><h2>Needs attention</h2><button class="lnk" data-act="nav" data-v="calendar">Calendar</button></div><div class="card list">'+(trig.length?trig.slice(0,8).map(trigRow).join(''):'<div class="empty">Nothing needs attention. Contract ends, move-ins, overdue rent and scheduled repairs show up here.</div>')+'</div>'+(trig.length>8?'<div style="margin-top:8px"><button class="btn sm" data-act="nav" data-v="calendar">See all '+trig.length+' reminders</button></div>':'')+'</section>';
+  // room strip
+  h+='<section><div class="sec-h"><h2>Rooms at a glance</h2><button class="lnk" data-act="nav" data-v="beds">Bed map</button></div><div class="card pad"><div style="display:grid;grid-template-columns:repeat('+ROOMLIST.length+',minmax(0,1fr));gap:3px;align-items:start">';
+  for(const R of ROOMLIST){h+='<div style="display:flex;flex-direction:column;gap:3px;align-items:stretch;min-width:0">';for(let n=1;n<=R.beds;n++){const c=bedCode(R.id,n);const st=bedState(c).state;h+='<i class="lg-'+st+'" style="display:block;height:10px;border-radius:2px" title="'+esc(c)+' '+st+'"></i>'}h+='<span class="muted mono" style="font-size:9px;text-align:center;overflow:hidden">'+esc(R.id)+'</span></div>'}
+  h+='</div><div class="legend" style="margin-top:10px">'+legend()+'</div></div></section>';
+  return h;
+};
+const kpi=(l,v,s,m)=>'<div class="kpi"><div class="l">'+esc(l)+'</div><div class="v">'+esc(v)+'</div><div class="s">'+esc(s)+'</div>'+(m!=null?'<div class="meter"><i style="width:'+Math.max(0,Math.min(100,m))+'%"></i></div>':'')+'</div>';
+const qa=(act,icon,label,v)=>'<button data-act="'+act+'"'+(v?' data-v="'+v+'"':'')+'><span class="ic">'+ic(I[icon])+'</span>'+esc(label)+'</button>';
+const legend=()=>[['vacant','Vacant'],['occupied','Occupied'],['overdue','Overdue'],['ending','Contract ending'],['reserved','Reserved']].map(([k,l])=>'<span><i class="lg-'+k+'"></i>'+l+'</span>').join('');
+
+V.beds=()=>{
+  const st={};ALLBEDS.forEach(c=>st[c]=bedState(c));
+  const cnt=k=>ALLBEDS.filter(c=>st[c].state===k).length;
+  const f=S.ui.bedFilter;
+  const chips=[['all','All '+TOTALBEDS],['vacant','Vacant '+cnt('vacant')],['occupied','Occupied '+cnt('occupied')],['overdue','Overdue '+cnt('overdue')],['ending','Ending '+cnt('ending')],['reserved','Reserved '+cnt('reserved')]];
+  let h='<div class="chips">'+chips.map(([k,l])=>'<button class="chip'+(f===k?' on':'')+'" data-act="bedFilter" data-v="'+k+'">'+l+'</button>').join('')+'</div>';
+  h+='<div class="legend">'+legend()+'</div><div class="rooms">';
+  for(const R of ROOMLIST){
+    const codes=Array.from({length:R.beds},(_,i)=>bedCode(R.id,i+1));const occ=codes.filter(c=>st[c].state!=='vacant').length;
+    const whole=codes.map(c=>st[c].t).find(t=>t&&t.wholeRoom);
+    h+='<div class="room"><div class="room-h"><b>Room '+esc(R.id)+(R.type?' <span class="pill p-idle">'+esc(R.type)+'</span>':'')+'</b><span>'+(whole?'whole room':occ+'/'+R.beds+' taken')+'</span></div><div class="beds">';
+    for(const c of codes){const b=bedNo(c),x=st[c];const dimmed=f!=='all'&&x.state!==f;
+      h+='<button class="bed st-'+x.state+(dimmed?' dim':'')+'" data-act="bed" data-v="'+esc(c)+'" aria-label="'+esc(c)+' '+x.state+'"><span class="code">Bed '+esc(b)+'</span><span class="nm">'+(x.t?esc(/^No name/.test(x.t.name)?'No name':x.t.name.split(' ')[0]):'Vacant')+'</span>'+(x.t?'<span class="code num" style="opacity:.75">'+esc(fm(x.t.rent))+'</span>':'')+'</button>';}
+    h+='</div></div>';
+  }
+  return h+'</div>';
+};
+
+V.billing=()=>{
+  const P=S.ui.billPeriod;const ps=periodStats(P);
+  const rows=[];for(const t of S.tenants){const L=ledger(t);for(const b of L.bills)if(b.period===P&&b.kind!=='penalty')rows.push({t,b})}
+  rows.sort((a,b)=>(a.t.bedId||'').localeCompare(b.t.bedId||''));
+  const counts={paid:0,partial:0,unpaid:0};rows.forEach(r=>counts[r.b.status]++);
+  const due=sum(rows.map(r=>r.b.total-r.b.alloc));
+  let h='<div class="picker"><label class="lbl" for="billPeriod">Billing month</label><input type="month" id="billPeriod" data-ui="billPeriod" value="'+P+'"></div>';
+  h+='<div class="kpis">'+kpi('Billed',fmk(ps.billed),rows.length+' bills')+kpi('Collected',fmk(ps.collected),'payments dated in '+MON[+P.slice(5)-1])+kpi('Still unpaid',fmk(due),counts.unpaid+' unpaid · '+counts.partial+' partial')+kpi('Collection rate',ps.rate+'%','',Math.min(100,ps.rate))+'</div>';
+  h+='<div class="btns"><button class="btn pri" data-act="gen">'+ic(I.bill)+'Generate '+MON[+P.slice(5)-1]+' bills</button><button class="btn" data-act="pay">'+ic(I.cash)+'Record payment</button></div><div class="muted" style="font-size:12.5px">'+esc(penaltyRule())+'. Penalties are added automatically.</div>';
+  const tab=S.ui.billTab;
+  h+='<div class="seg">'+[['bills','Bills'],['payments','Payments'],['arrears','Arrears']].map(([k,l])=>'<button class="'+(tab===k?'on':'')+'" data-act="billTab" data-v="'+k+'">'+l+'</button>').join('')+'</div>';
+  if(tab==='bills'){
+    h+='<div class="card list">'+(rows.length?rows.map(({t,b})=>{const st=b.status==='paid'?['Paid','p-good']:b.overdue?['Overdue','p-bad']:b.status==='partial'?['Partial','p-warn']:['Unpaid','p-idle'];
+      return '<button class="row" data-act="tenant" data-id="'+t.id+'"><span class="mono muted" style="width:52px;flex:none">'+esc(t.bedId)+'</span><div class="main"><div class="t">'+esc(t.name)+'</div><div class="s">'+esc(b.label)+' · due '+fdateS(b.due)+(b.pen&&!b.pen.waived?' · <span style="color:var(--bad)">+'+fm(b.pen.amt)+' penalty</span>':'')+'</div></div><div class="end"><span class="amt">'+fm(b.total)+'</span><span class="pill '+st[1]+'">'+st[0]+'</span></div></button>'}).join(''):'<div class="empty">No bills for '+fper(P)+' yet. Tap “Generate bills” to bill every active tenant for this month.</div>')+'</div>';
+  }else if(tab==='payments'){
+    h+='<div class="card list">'+(ps.pays.length?ps.pays.slice().reverse().map(p=>'<button class="row" data-act="tenant" data-id="'+p.t.id+'"><div class="main"><div class="t">'+esc(p.t.name)+'</div><div class="s">'+fdate(p.date)+' · '+esc(p.method)+(p.ref?' · '+esc(p.ref):'')+(p.note?' · '+esc(p.note):'')+'</div></div><div class="end"><span class="amt">'+fm(p.amount)+'</span></div></button>').join(''):'<div class="empty">No payments recorded in '+fper(P)+'.</div>')+'</div>';
+  }else{
+    const ar=allArrears();
+    h+='<div class="card list">'+(ar.length?ar.map(({t,L})=>'<div class="trig"><div class="main"><div data-act="tenant" data-id="'+t.id+'" style="cursor:pointer;display:flex;justify-content:space-between;gap:10px"><div style="min-width:0"><div style="font-weight:600">'+esc(t.name)+' <span class="mono muted">'+esc(t.bedId)+'</span></div><div class="muted" style="font-size:12.5px">'+(t.status==='active'?(L.oldestDue?'Overdue since '+fdate(L.oldestDue):'Not yet due'):'Moved out '+fdate(t.moveOut)+' · unpaid')+'</div></div><b class="num">'+fm(L.balance)+'</b></div><div class="acts">'+mailBtn(T.overdue(t,L),'Send reminder')+'<button class="btn sm" data-act="pay" data-id="'+t.id+'">Record payment</button></div></div></div>').join(''):'<div class="empty">No one owes anything. Nice.</div>')+'</div>';
+  }
+  return h;
+};
+
+function calEvents(){
+  const ev=[];
+  for(const t of S.tenants){
+    if(t.moveIn)ev.push({date:t.moveIn,kind:'movein',title:'Move-in: '+t.name,sub:t.bedId,t});
+    if(t.status==='active'&&t.contractEnd)ev.push({date:t.contractEnd,kind:t.contractEnd<TODAY?'expired':'end',title:'Contract ends: '+t.name,sub:t.bedId,t});
+    if(t.status!=='active'&&t.moveOut)ev.push({date:t.moveOut,kind:'moveout',title:'Moved out: '+t.name,sub:t.bedId,t});
+    if(t.status==='active'){const L=ledger(t);for(const b of L.bills)if(b.status!=='paid')ev.push({date:b.due,kind:b.overdue?'overdue':'due',title:(b.overdue?'Overdue: ':'Due: ')+t.name+' '+fm(b.total-b.alloc),sub:b.label,t});}
+  }
+  for(const m of S.maint){if(m.scheduledDate&&m.status!=='Done')ev.push({date:m.scheduledDate,kind:m.scheduledDate<TODAY?'repair-late':'repair',title:'Repair: '+m.title,sub:'Room '+m.room+' · '+m.status,m});
+    if(m.completedDate&&m.status==='Done')ev.push({date:m.completedDate,kind:'repair',title:'Repair done: '+m.title,sub:'Room '+m.room,m});}
+  return ev;
+}
+function evRow(e){
+  let acts='';
+  if(e.t&&(e.kind==='movein'||e.kind==='end'||e.kind==='expired')){
+    const title=(e.kind==='movein'?'Move-in: ':'Contract ends: ')+e.t.name+' ('+e.t.bedId+')';
+    acts+=aLink(gcal(title,e.date,bedLabel(e.t.bedId)+'\nPhone: '+(e.t.phone||'')+'\nEmail: '+(e.t.email||'')),'Add to Google Calendar','cal');
+    acts+=mailBtn(e.kind==='movein'?T.welcome(e.t):e.kind==='end'?T.renewal(e.t):T.expired(e.t),'Email tenant');
+  }
+  if(e.t&&(e.kind==='due'||e.kind==='overdue'))acts+=mailBtn(T.overdue(e.t,ledger(e.t)),'Send reminder');
+  if(e.m&&e.m.status!=='Done'){acts+=aLink(gcal('Repair: '+e.m.title+' – Room '+e.m.room,e.date,e.m.description||'',e.m.assigneeEmail),'Add to Google Calendar','cal');acts+=mailBtn(T.repairTech(e.m),'Email technician');}
+  return '<div class="trig"><span class="ic-chip c-'+e.kind+'">'+ic(I[KIND_IC[e.kind]]||I.clock)+'</span><div class="main"><div '+(e.t?'data-act="tenant" data-id="'+e.t.id+'"':'data-act="repair" data-id="'+e.m.id+'"')+' style="cursor:pointer"><div style="font-weight:600">'+esc(e.title)+'</div><div class="muted" style="font-size:12.5px">'+esc(e.sub)+'</div></div>'+(acts?'<div class="acts">'+acts+'</div>':'')+'</div></div>';
+}
+V.calendar=()=>{
+  const M=S.ui.calMonth;const ev=calEvents();const byDay={};ev.forEach(e=>{(byDay[e.date]=byDay[e.date]||[]).push(e)});
+  const first=new Date(M+'-01T00:00:00Z');const startDow=first.getUTCDay();const start=addDays(M+'-01',-startDow);
+  let h='<div class="card pad"><div class="cal-h"><button class="iconbtn" data-act="calPrev" aria-label="Previous month">'+ic('<path d="M15 18l-6-6 6-6"/>')+'</button><h2>'+fper(M)+'</h2><button class="iconbtn" data-act="calNext" aria-label="Next month">'+ic(I.chev)+'</button></div><div class="cal">'+['S','M','T','W','T','F','S'].map(d=>'<div class="wd">'+d+'</div>').join('');
+  for(let i=0;i<42;i++){const d=addDays(start,i);if(i>=35&&d.slice(0,7)!==M)break;const es=byDay[d]||[];const kinds=[...new Set(es.map(e=>e.kind))].slice(0,4);
+    h+='<button class="d'+(d.slice(0,7)!==M?' out':'')+(d===TODAY?' today':'')+(d===S.ui.calDay?' sel':'')+'" data-act="calDay" data-v="'+d+'" aria-label="'+fdate(d)+', '+es.length+' events">'+(+d.slice(8))+'<span class="dots">'+kinds.map(k=>'<i class="k-'+k+'"></i>').join('')+'</span></button>';}
+  h+='</div><div class="legend" style="margin-top:10px"><span><i class="k-movein"></i>Move-in</span><span><i class="k-end"></i>Contract end</span><span><i class="k-due"></i>Rent due</span><span><i class="k-repair"></i>Repair</span><span><i class="k-moveout"></i>Move-out</span></div></div>';
+  const de=(byDay[S.ui.calDay]||[]);
+  h+='<section><div class="sec-h"><h2>'+fdate(S.ui.calDay)+'</h2><span class="muted" style="font-size:12px">'+de.length+' item'+(de.length===1?'':'s')+'</span></div><div class="card list">'+(de.length?de.map(evRow).join(''):'<div class="empty">Nothing on this day.</div>')+'</div></section>';
+  const tr=triggers();
+  h+='<section><div class="sec-h"><h2>Reminders & triggers</h2></div><p class="muted" style="margin:0 0 8px;font-size:12.5px">Contracts ending within '+S.settings.reminderDays+' days, move-ins within 14 days, overdue rent and repairs. Each button opens Google Calendar or Gmail with the event or message filled in.</p><div class="card list">'+(tr.length?tr.map(trigRow).join(''):'<div class="empty">No reminders right now.</div>')+'</div></section>';
+  return h;
+};
+
+V.repairs=()=>{
+  const f=S.ui.mFilter;let ms=S.maint.slice();
+  if(f==='active')ms=ms.filter(m=>m.status!=='Done');else if(f==='done')ms=ms.filter(m=>m.status==='Done');
+  const po=p=>PRIOS.indexOf(p);
+  ms.sort((a,b)=>f==='done'?(b.completedDate||'').localeCompare(a.completedDate||''):(po(a.priority)-po(b.priority))||(a.scheduledDate||'9').localeCompare(b.scheduledDate||'9'));
+  const c=k=>S.maint.filter(m=>m.status===k).length;
+  let h='<div class="kpis">'+kpi('Open',String(c('Open')),'not scheduled yet')+kpi('Scheduled',String(c('Scheduled')),'')+kpi('In progress',String(c('In progress')),'')+kpi('Done this month',String(S.maint.filter(m=>m.status==='Done'&&inP(m.completedDate,THISM)).length),fm(sum(S.maint.filter(m=>m.status==='Done'&&inP(m.completedDate,THISM)).map(m=>m.cost)))+' spent')+'</div>';
+  h+='<div class="btns" style="justify-content:space-between;align-items:center"><div class="chips">'+[['active','Active'],['done','Done'],['all','All']].map(([k,l])=>'<button class="chip'+(f===k?' on':'')+'" data-act="mFilter" data-v="'+k+'">'+l+'</button>').join('')+'</div><button class="btn pri" data-act="newRepair">'+ic(I.plus)+'New request</button></div>';
+  h+='<div class="card list">'+(ms.length?ms.map(m=>{const sp=m.status==='Done'?'p-good':m.status==='In progress'?'p-acc':m.status==='Scheduled'?'p-info':'p-warn';
+    return '<button class="row" data-act="repair" data-id="'+m.id+'"><span class="dot prio-'+esc(m.priority)+'" title="'+esc(m.priority)+'"></span><div class="main"><div class="t">'+esc(m.title)+'</div><div class="s">Room '+esc(m.room)+(m.bed?' · Bed '+esc(m.bed):'')+' · '+esc(m.category)+' · '+(m.status==='Done'?'done '+fdateS(m.completedDate):m.scheduledDate?'sched. '+fdateS(m.scheduledDate):'reported '+fdateS(m.reportedDate))+'</div></div><div class="end"><span class="pill '+sp+'">'+esc(m.status)+'</span>'+(m.cost?'<span class="muted num" style="font-size:12px">'+fm(m.cost)+'</span>':'')+'</div></button>'}).join(''):'<div class="empty">No maintenance requests here. Log one with “New request”; it can email your technician and go on the calendar.</div>')+'</div>';
+  return h;
+};
+
+V.more=()=>{
+  const items=[['tenants','user','Tenants','Directory, ledgers, move-in and move-out'],['reports','report','Reports','Monthly, quarterly, yearly and owner reports'],['expenses','wallet','Expenses','Utilities, salaries, supplies'],['settings','gear','Settings','Property, rates, emails, data']];
+  return '<div class="card list menu">'+items.map(([v,i,t,s])=>'<button class="row" data-act="nav" data-v="'+v+'"><span class="ic-chip">'+ic(I[i])+'</span><div class="main"><div class="t">'+t+'</div><div class="s">'+s+'</div></div>'+ic(I.chev,' width="18" height="18" style="color:var(--muted);flex:none"')+'</button>').join('')+'</div>';
+};
+
+function tenantListHtml(){
+  const f=S.ui.tFilter,q=S.ui.tQ.trim().toLowerCase();
+  let ts=S.tenants.slice();
+  if(f==='active')ts=ts.filter(t=>t.status==='active'&&t.moveIn<=TODAY);else if(f==='reserved')ts=ts.filter(t=>t.status==='active'&&t.moveIn>TODAY);else if(f==='out')ts=ts.filter(t=>t.status!=='active');else if(f==='owing')ts=ts.filter(t=>ledger(t).balance>0.5);
+  if(q)ts=ts.filter(t=>(t.name+' '+t.bedId+' '+(t.phone||'')+' '+(t.email||'')).toLowerCase().includes(q));
+  ts.sort((a,b)=>(a.bedId||'').localeCompare(b.bedId||''));
+  return ts.length?ts.map(t=>{const L=ledger(t);const st=tenantStatus(t);return '<button class="row" data-act="tenant" data-id="'+t.id+'"><span class="mono muted" style="width:52px;flex:none">'+esc(t.bedId)+'</span><div class="main"><div class="t">'+esc(t.name)+'</div><div class="s">'+(t.status==='active'?'Until '+fdate(t.contractEnd):'Left '+fdate(t.moveOut))+' · '+fm(t.rent)+'/mo</div></div><div class="end"><span class="pill '+st[1]+'">'+st[0]+'</span>'+(L.balance>0.5?'<span class="num" style="font-size:12px;color:var(--bad);font-weight:600">'+fm(L.balance)+'</span>':L.balance<-0.5?'<span class="num muted" style="font-size:12px">credit '+fm(-L.balance)+'</span>':'')+'</div></button>'}).join(''):'<div class="empty">No tenants match.</div>';
+}
+V.tenants=()=>{
+  const f=S.ui.tFilter;
+  return '<div class="btns" style="justify-content:space-between"><input class="search" id="tq" placeholder="Search name, bed, phone…" value="'+esc(S.ui.tQ)+'" style="flex:1;min-width:180px"><button class="btn pri" data-act="newTenant">'+ic(I.userplus)+'New tenant</button></div><div class="chips">'+[['active','Living here'],['reserved','Reserved'],['owing','With balance'],['out','Moved out'],['all','All']].map(([k,l])=>'<button class="chip'+(f===k?' on':'')+'" data-act="tFilter" data-v="'+k+'">'+l+'</button>').join('')+'</div><div class="card list" id="tlist">'+tenantListHtml()+'</div>';
+};
+
+V.expenses=()=>{
+  const M=S.ui.expMonth;const ex=S.expenses.filter(e=>inP(e.date,M)).sort((a,b)=>b.date.localeCompare(a.date));
+  const mc=S.maint.filter(m=>m.status==='Done'&&inP(m.completedDate,M));
+  const cats=catSum(ex,'category','amount');
+  let h='<div class="btns" style="justify-content:space-between;align-items:center"><div class="picker"><label class="lbl" for="expMonth">Month</label><input type="month" id="expMonth" data-ui="expMonth" value="'+M+'"></div><button class="btn pri" data-act="newExpense">'+ic(I.plus)+'Add expense</button></div>';
+  h+='<div class="kpis">'+kpi('Expenses',fmk(sum(ex.map(e=>e.amount))),ex.length+' entries')+kpi('Repair costs',fmk(sum(mc.map(m=>m.cost))),mc.length+' jobs done')+kpi('Top category',cats[0]?cats[0][0]:'—',cats[0]?fm(cats[0][1]):'')+kpi('Total opex',fmk(sum(ex.map(e=>e.amount))+sum(mc.map(m=>m.cost))),'')+'</div>';
+  h+='<div class="card list">'+(ex.length?ex.map(e=>'<div class="row" style="cursor:default"><div class="main"><div class="t">'+esc(e.category)+'</div><div class="s">'+fdate(e.date)+(e.note?' · '+esc(e.note):'')+'</div></div><div class="end"><span class="amt">'+fm(e.amount)+'</span></div><button class="btn sm danger" data-act="delExpense" data-id="'+e.id+'" data-confirm>Delete</button></div>').join(''):'<div class="empty">No expenses logged for '+fper(M)+'. Add utilities, salaries and supplies so reports can show net operating income.</div>')+'</div>';
+  return h;
+};
+
+V.settings=()=>{
+  const s=S.settings;const f=(k,l,type,hint)=>'<div class="fld"><label for="st_'+k+'">'+l+'</label><input id="st_'+k+'" name="'+k+'" type="'+(type||'text')+'" value="'+esc(s[k])+'"'+(type==='number'?' step="any" min="0"':'')+'>'+(hint?'<span class="hint">'+hint+'</span>':'')+'</div>';
+  const nS=S.tenants.filter(t=>t.sample).length+S.maint.filter(m=>m.sample).length+S.expenses.filter(e=>e.sample).length;
+  return '<form class="f" data-form="settings"><fieldset class="fs"><legend>Property</legend>'+f('propertyName','Property name')+f('address','Address')+'<div class="grid2">'+f('currency','Currency symbol')+f('defaultRent','Default rent per bed','number')+'</div></fieldset>'+
+  '<fieldset class="fs"><legend>Rooms</legend><div class="fld"><label for="st_rooms">One room per line: name, type, number of beds</label><textarea id="st_rooms" name="rooms" rows="8" style="font-family:var(--f-mono);font-size:13px">'+esc(s.rooms)+'</textarea><span class="hint">Example: <span class="mono">2A, Fan, 4</span>. Renaming a room doesn’t move its tenants, so rename rooms only when they are empty.</span></div></fieldset>'+
+  '<fieldset class="fs"><legend>Billing rules</legend><div class="grid2">'+f('dueDay','Rent due day of month','number','30 = the 30th; February uses its last day.')+f('graceDays','Grace period (days)','number')+f('penaltyPerDay','Penalty per day after grace','number')+f('penaltyCap','Maximum penalty per month','number')+f('waterRate','Water, fixed per 30 days','number')+'</div><div class="hint muted" style="font-size:11.5px">'+esc(penaltyRule())+'.</div>'+f('reminderDays','Remind me before contract end (days)','number','Contracts ending within this many days appear in reminders and turn amber on the bed map.')+'</fieldset>'+
+  '<fieldset class="fs"><legend>People & emails</legend><div class="grid2">'+f('managerName','Property manager')+f('managerEmail','Manager email','email')+f('ownerName','Owner name')+f('ownerEmail','Owner email','email')+f('techName','Default technician')+f('techEmail','Technician email','email')+'</div><span class="hint muted" style="font-size:11.5px">Email buttons open Gmail with the message written and the recipient filled in. Review and press Send there.</span></fieldset>'+
+  '<button class="btn pri block" type="submit">Save settings</button></form>'+
+  '<section><div class="sec-h"><h2>Data</h2></div><div class="card pad stack"><div class="btns"><button class="btn" data-act="exportJson">'+ic(I.down)+'Back up all data (.json)</button><button class="btn" data-act="rentRoll">'+ic(I.down)+'Rent roll (.csv)</button></div><div class="fld"><label for="restoreFile">Restore from backup (.json)</label><input type="file" id="restoreFile" accept=".json,application/json"><span class="hint">Adds or replaces records using a backup file from this app. Records not in the file are kept.</span></div>'+(S.user?'<div class="btns" style="align-items:center;justify-content:space-between"><span class="muted">Signed in as '+esc(S.user)+'</span><button class="btn" data-act="signOut">Sign out</button></div>':'')+(nS?'<div><button class="btn danger" data-act="clearSample" data-confirm>Clear '+nS+' example records</button><div class="hint muted" style="font-size:11.5px;margin-top:6px">Removes only the example tenants, repairs and expenses. Anything you added stays.</div></div>':'')+'</div></section>';
+};
+
+/* ---------- reports ---------- */
+V.reports=()=>{
+  const r=S.ui.rep;
+  const years=[...new Set([TODAY.slice(0,4),...S.tenants.map(t=>(t.moveIn||'').slice(0,4)),...S.expenses.map(e=>(e.date||'').slice(0,4))].filter(Boolean))].sort().reverse();
+  let picker='';
+  if(r==='monthly'||r==='executive')picker='<label class="lbl" for="repMonth">Month</label><input type="month" id="repMonth" data-ui="repMonth" value="'+S.ui.repMonth+'">';
+  if(r==='quarterly')picker='<label class="lbl" for="repQ">Quarter</label><select id="repQ" data-ui="repQ">'+[1,2,3,4].map(q=>'<option value="'+q+'"'+(+S.ui.repQ===q?' selected':'')+'>Q'+q+'</option>').join('')+'</select>';
+  if(r==='quarterly'||r==='yearly')picker+='<label class="lbl" for="repYear">Year</label><select id="repYear" data-ui="repYear">'+years.map(y=>'<option'+(S.ui.repYear===y?' selected':'')+'>'+y+'</option>').join('')+'</select>';
+  const rep=buildReport();
+  return '<div class="seg">'+[['monthly','Monthly'],['quarterly','Quarterly'],['yearly','Yearly'],['executive','Owner']].map(([k,l])=>'<button class="'+(r===k?'on':'')+'" data-act="rep" data-v="'+k+'">'+l+'</button>').join('')+'</div>'+
+   '<div class="picker">'+picker+'</div>'+
+   '<div class="btns"><button class="btn pri" data-act="dlReport">'+ic(I.down)+'Download report</button>'+aLink(gmail(S.settings.ownerEmail,rep.subject,rep.text),'Email to owner','mail')+'<button class="btn" data-act="copyReport">'+ic(I.copy)+'Copy summary</button></div>'+
+   rep.html;
+};
+function repHead(kind,period,focus){return '<header class="rep-head"><div class="eyebrow">'+esc(kind)+'</div><h2>'+esc(S.settings.propertyName)+' · '+esc(period)+'</h2><div class="meta">'+esc(focus)+' · '+ROOMLIST.length+' rooms, '+TOTALBEDS+' beds · Generated '+fdate(TODAY)+(S.settings.managerName?' by '+esc(S.settings.managerName):'')+'</div></header>'}
+const rk=(l,v,s)=>'<div><div class="l">'+esc(l)+'</div><div class="v">'+esc(v)+'</div>'+(s?'<div class="s">'+esc(s)+'</div>':'')+'</div>';
+function buildReport(){
+  const r=S.ui.rep;
+  if(r==='monthly')return repMonthly(S.ui.repMonth);
+  if(r==='quarterly')return repQuarterly(S.ui.repYear,+S.ui.repQ);
+  if(r==='yearly')return repYearly(S.ui.repYear);
+  return repExecutive(S.ui.repMonth);
+}
+function repMonthly(P){
+  const s=periodStats(P);
+  const unpaid=[];for(const t of S.tenants){const L=ledger(t);for(const b of L.bills)if(b.period===P&&b.status!=='paid')unpaid.push({t,b})}
+  unpaid.sort((a,b)=>(b.b.total-b.b.alloc)-(a.b.total-a.b.alloc));
+  const next=addMonths(P,1);const ending=actives().filter(t=>inP(t.contractEnd,next));
+  const cats=catSum(s.exps,'category','amount');
+  let h='<article class="report" id="reportDoc">'+repHead('Monthly operations report',fper(P),'Focus: rent collection, arrears, tenant movement and day-to-day maintenance');
+  h+='<section class="rep-sec"><div class="rep-kpis">'+rk('Billed',fm(s.billed),'rent '+fm(s.rentBilled)+(s.penBilled?' · penalties '+fm(s.penBilled):''))+rk('Collected',fm(s.collected),s.pays.length+' payments')+rk('Collection rate',s.rate+'%',fm(Math.max(0,s.billed-s.collected))+' gap')+rk('Occupancy',s.occ+'/'+TOTALBEDS,s.occPct+'%')+'</div></section>';
+  h+='<section class="rep-sec"><h3>Unpaid bills for '+esc(fper(P))+'</h3>'+tbl(['Bed','Tenant','Bill','Due','Unpaid'],unpaid.map(({t,b})=>['<span class="mono">'+esc(t.bedId)+'</span>',esc(t.name),esc(b.label),fdateS(b.due),fm(b.total-b.alloc)]),unpaid.length?['','Total','','',fm(sum(unpaid.map(x=>x.b.total-x.b.alloc)))]:null,[4])+'</section>';
+  h+='<section class="rep-sec"><h3>Collections log</h3>'+tbl(['Date','Tenant','Method','Ref','Amount'],s.pays.map(p=>[fdateS(p.date),esc(p.t.name),esc(p.method),esc(p.ref||''),fm(p.amount)]),s.pays.length?['','Total','','',fm(s.collected)]:null,[4])+(s.depApplied||s.refunds?'<p class="muted" style="margin-top:6px;font-size:12.5px">Deposits applied to settlements: '+fm(s.depApplied)+' · Deposit refunds paid out: '+fm(s.refunds)+'</p>':'')+'</section>';
+  h+='<section class="rep-sec"><h3>Tenant movement</h3>'+tbl(['Type','Tenant','Bed','Date'],[...s.moveIns.map(t=>['Move-in',esc(t.name),'<span class="mono">'+esc(t.bedId)+'</span>',fdateS(t.moveIn)]),...s.moveOuts.map(t=>['Move-out',esc(t.name),'<span class="mono">'+esc(t.bedId)+'</span>',fdateS(t.moveOut)])])+'</section>';
+  h+='<section class="rep-sec"><h3>Maintenance</h3><p>'+s.mOpened.length+' requests logged, '+s.mDone.length+' completed, '+fm(s.mCost)+' spent. '+S.maint.filter(m=>m.status!=='Done').length+' still open.</p>'+tbl(['Job','Room','Priority','Status','Cost'],[...new Set([...s.mOpened,...s.mDone])].map(m=>[esc(m.title),esc(m.room),esc(m.priority),esc(m.status),m.cost?fm(m.cost):'—']),null,[4])+'</section>';
+  h+='<section class="rep-sec"><h3>Operating expenses</h3>'+tbl(['Category','Amount'],[...cats.map(([c,v])=>[esc(c),fm(v)]),['Repairs (completed jobs)',fm(s.mCost)]],['Total',fm(s.opex)],[1])+'<p style="margin-top:8px"><b>Net cash after expenses: '+fm(s.noi)+'</b></p></section>';
+  h+='<section class="rep-sec"><h3>Coming up in '+esc(fper(next))+'</h3>'+(ending.length?'<ul class="rep-list">'+ending.map(t=>'<li>'+esc(t.name)+' ('+esc(t.bedId)+') contract ends '+fdate(t.contractEnd)+'</li>').join('')+'</ul>':'<p class="muted">No contracts end next month.</p>')+'</section></article>';
+  const text=S.settings.propertyName+' – Monthly operations report, '+fper(P)+'\n\nBilled: '+fm(s.billed)+'\nCollected: '+fm(s.collected)+' ('+s.rate+'%)\nOccupancy: '+s.occ+'/'+TOTALBEDS+' beds ('+s.occPct+'%)\nMove-ins: '+s.moveIns.length+' · Move-outs: '+s.moveOuts.length+'\nUnpaid bills this month: '+unpaid.length+' totalling '+fm(sum(unpaid.map(x=>x.b.total-x.b.alloc)))+'\nMaintenance: '+s.mOpened.length+' logged, '+s.mDone.length+' done, '+fm(s.mCost)+' spent\nOperating expenses: '+fm(s.opex)+'\nNet cash after expenses: '+fm(s.noi)+sig();
+  return {html:h,text,subject:'Monthly report – '+fper(P)+' – '+S.settings.propertyName,file:'monthly-'+P};
+}
+function repQuarterly(Y,Q){
+  const ms=[0,1,2].map(i=>Y+'-'+pad((Q-1)*3+1+i));const st=ms.map(periodStats);
+  const qStart=ms[0]+'-01',qEnd=lastDay(ms[2]);
+  const tot={billed:sum(st.map(s=>s.billed)),coll:sum(st.map(s=>s.collected)),opex:sum(st.map(s=>s.opex)),noi:sum(st.map(s=>s.noi))};
+  const avgOcc=sum(st.map(s=>s.occ))/3;
+  const ins=sum(st.map(s=>s.moveIns.length)),outs=sum(st.map(s=>s.moveOuts.length));
+  const turnover=pct(outs,avgOcc);
+  const left=st.flatMap(s=>s.moveOuts);const avgStay=left.length?Math.round(sum(left.map(t=>diffDays(t.moveIn,t.moveOut)))/left.length/30*10)/10:0;
+  const mq=S.maint.filter(m=>m.reportedDate>=qStart&&m.reportedDate<=qEnd);
+  const doneQ=S.maint.filter(m=>m.status==='Done'&&m.completedDate>=qStart&&m.completedDate<=qEnd);
+  const resol=doneQ.filter(m=>m.reportedDate).map(m=>diffDays(m.reportedDate,m.completedDate));
+  const byCat={};mq.concat(doneQ).forEach(m=>{byCat[m.category]=byCat[m.category]||{n:0,cost:0,ids:new Set()};if(!byCat[m.category].ids.has(m.id)){byCat[m.category].ids.add(m.id);byCat[m.category].n++;if(m.status==='Done'&&m.completedDate>=qStart&&m.completedDate<=qEnd)byCat[m.category].cost+=+m.cost||0}});
+  const ecats=catSum(S.expenses.filter(e=>e.date>=qStart&&e.date<=qEnd),'category','amount');
+  const prevQ=[0,1,2].map(i=>addMonths(ms[0],-3+i)).map(periodStats);const prevColl=sum(prevQ.map(s=>s.collected));
+  const chg=prevColl?Math.round((tot.coll-prevColl)/prevColl*1000)/10:null;
+  let h='<article class="report" id="reportDoc">'+repHead('Quarterly performance report','Q'+Q+' '+Y+(qEnd>TODAY&&qStart<=TODAY?' (quarter to date)':''),'Focus: month-over-month trends, tenant turnover and maintenance performance');
+  h+='<section class="rep-sec"><div class="rep-kpis">'+rk('Collected',fm(tot.coll),chg==null?'':(chg>=0?'+':'')+chg+'% vs prior quarter')+rk('Avg occupancy',pct(avgOcc,TOTALBEDS)+'%',Math.round(avgOcc*10)/10+' beds')+rk('Turnover',turnover+'%',ins+' in · '+outs+' out')+rk('Net after expenses',fm(tot.noi),'opex '+fm(tot.opex))+'</div></section>';
+  h+='<section class="rep-sec"><h3>Billed vs collected</h3>'+barChart(st.map(s=>({label:fperS(s.P),vals:[s.billed,s.collected,s.opex]})),[{name:'Billed',cls:'ba'},{name:'Collected',cls:'bb'},{name:'Expenses',cls:'bc'}])+'</section>';
+  h+='<section class="rep-sec"><h3>Month by month</h3>'+tbl(['Month','Occupancy','Billed','Collected','Rate','Expenses','Net'],st.map(s=>[fperS(s.P),s.occPct+'%',fm(s.billed),fm(s.collected),s.rate+'%',fm(s.opex),fm(s.noi)]),['Quarter',pct(avgOcc,TOTALBEDS)+'%',fm(tot.billed),fm(tot.coll),pct(tot.coll,tot.billed)+'%',fm(tot.opex),fm(tot.noi)],[1,2,3,4,5,6])+'</section>';
+  h+='<section class="rep-sec"><h3>Tenant turnover</h3><p>'+ins+' tenants moved in and '+outs+' moved out. Turnover is '+turnover+'% of the average occupied beds'+(left.length?'; those who left stayed '+avgStay+' months on average.':'.')+'</p></section>';
+  h+='<section class="rep-sec"><h3>Maintenance performance</h3><p>'+mq.length+' requests logged, '+doneQ.length+' completed'+(resol.length?', average '+Math.round(sum(resol)/resol.length*10)/10+' days from report to completion':'')+'.</p>'+tbl(['Category','Jobs','Cost'],Object.entries(byCat).sort((a,b)=>b[1].n-a[1].n).map(([c,v])=>[esc(c),String(v.n),fm(v.cost)]),['Total',String(Object.values(byCat).reduce((a,v)=>a+v.n,0)),fm(sum(doneQ.map(m=>m.cost)))],[1,2])+'</section>';
+  h+='<section class="rep-sec"><h3>Expenses by category</h3>'+tbl(['Category','Amount','Share'],ecats.map(([c,v])=>[esc(c),fm(v),pct(v,sum(ecats.map(x=>x[1])))+'%']),null,[1,2])+'</section>';
+  const top=allArrears().slice(0,5);
+  h+='<section class="rep-sec"><h3>Largest balances today</h3>'+tbl(['Tenant','Bed','Status','Balance'],top.map(({t,L})=>[esc(t.name),'<span class="mono">'+esc(t.bedId)+'</span>',t.status==='active'?'Active':'Moved out',fm(L.balance)]),null,[3])+'</section></article>';
+  const text=S.settings.propertyName+' – Quarterly report, Q'+Q+' '+Y+'\n\nCollected: '+fm(tot.coll)+(chg==null?'':' ('+(chg>=0?'+':'')+chg+'% vs prior quarter)')+'\nBilled: '+fm(tot.billed)+' · Collection rate '+pct(tot.coll,tot.billed)+'%\nAverage occupancy: '+pct(avgOcc,TOTALBEDS)+'%\nTurnover: '+turnover+'% ('+ins+' in, '+outs+' out)\nMaintenance: '+mq.length+' logged, '+doneQ.length+' done\nExpenses: '+fm(tot.opex)+'\nNet after expenses: '+fm(tot.noi)+'\n\n'+st.map(s=>fperS(s.P)+': occupancy '+s.occPct+'%, collected '+fm(s.collected)+', net '+fm(s.noi)).join('\n')+sig();
+  return {html:h,text,subject:'Quarterly report – Q'+Q+' '+Y+' – '+S.settings.propertyName,file:'quarterly-'+Y+'-Q'+Q};
+}
+function repYearly(Y){
+  const ms=[];for(let m=1;m<=12;m++)ms.push(Y+'-'+pad(m));
+  const st=ms.map(periodStats);const done=st.filter(s=>s.P<=THISM);
+  const tot={billed:sum(st.map(s=>s.billed)),coll:sum(st.map(s=>s.collected)),exp:sum(st.map(s=>s.expTotal)),mc:sum(st.map(s=>s.mCost)),opex:sum(st.map(s=>s.opex)),noi:sum(st.map(s=>s.noi))};
+  const avgOcc=done.length?sum(done.map(s=>s.occ))/done.length:0;
+  const revpab=done.length?tot.coll/(TOTALBEDS*done.length):0;
+  const ys=Y+'-01-01',ye=Y+'-12-31';const atStart=S.tenants.filter(t=>isLiving(t,ys));const stayed=atStart.filter(t=>isLiving(t,ye<TODAY?ye:TODAY));
+  const retention=pct(stayed.length,atStart.length);
+  const leftY=S.tenants.filter(t=>t.status!=='active'&&t.moveOut>=ys&&t.moveOut<=ye);
+  const badDebt=leftY.map(t=>({t,L:ledger(t)})).filter(x=>x.L.balance>0.5);
+  const roomCost={};S.maint.filter(m=>m.status==='Done'&&m.completedDate>=ys&&m.completedDate<=ye).forEach(m=>{roomCost[m.room]=(roomCost[m.room]||{n:0,c:0});roomCost[m.room].n++;roomCost[m.room].c+=+m.cost||0});
+  const ecats=catSum(S.expenses.filter(e=>e.date>=ys&&e.date<=ye),'category','amount');
+  const avgRent=actives().length?sum(actives().map(t=>+t.rent))/actives().length:0;
+  let h='<article class="report" id="reportDoc">'+repHead('Annual financial review',Y+(Y===TODAY.slice(0,4)?' (year to date)':''),'Focus: full-year income statement, asset utilization, retention and capital spend');
+  h+='<section class="rep-sec"><div class="rep-kpis">'+rk('Gross collections',fm(tot.coll),'billed '+fm(tot.billed))+rk('Net operating income',fm(tot.noi),'margin '+pct(tot.noi,tot.coll)+'%')+rk('Avg occupancy',pct(avgOcc,TOTALBEDS)+'%','RevPAB '+fm(Math.round(revpab))+'/bed/mo')+rk('Retention',retention+'%',stayed.length+' of '+atStart.length+' Jan tenants')+'</div></section>';
+  h+='<section class="rep-sec"><h3>Income statement (cash basis)</h3>'+tbl(['Line','Amount','% of collections'],[['Rent & charges billed',fm(tot.billed),''],['Collections',fm(tot.coll),'100%'],['Operating expenses',fm(-tot.exp),pct(tot.exp,tot.coll)+'%'],['Repairs & maintenance',fm(-tot.mc),pct(tot.mc,tot.coll)+'%']],['Net operating income',fm(tot.noi),pct(tot.noi,tot.coll)+'%'],[1,2])+'</section>';
+  h+='<section class="rep-sec"><h3>Collections vs expenses by month</h3>'+barChart(st.map(s=>({label:MON[+s.P.slice(5)-1],vals:[s.collected,s.opex]})),[{name:'Collected',cls:'bb'},{name:'Expenses + repairs',cls:'bc'}])+'</section>';
+  h+='<section class="rep-sec"><h3>Monthly detail</h3>'+tbl(['Month','Occ.','Billed','Collected','Expenses','Repairs','NOI'],st.map(s=>[fperS(s.P),s.occPct+'%',fm(s.billed),fm(s.collected),fm(s.expTotal),fm(s.mCost),fm(s.noi)]),['Year',pct(avgOcc,TOTALBEDS)+'%',fm(tot.billed),fm(tot.coll),fm(tot.exp),fm(tot.mc),fm(tot.noi)],[1,2,3,4,5,6])+'</section>';
+  h+='<section class="rep-sec"><h3>Expense mix</h3>'+tbl(['Category','Amount','Share'],[...ecats.map(([c,v])=>[esc(c),fm(v),pct(v,tot.opex)+'%']),['Repairs & maintenance',fm(tot.mc),pct(tot.mc,tot.opex)+'%']],['Total',fm(tot.opex),'100%'],[1,2])+'</section>';
+  h+='<section class="rep-sec"><h3>Repair spend by room</h3>'+tbl(['Room','Jobs','Cost'],Object.entries(roomCost).sort((a,b)=>b[1].c-a[1].c).map(([r,v])=>['Room '+esc(r),String(v.n),fm(v.c)]),null,[1,2])+'</section>';
+  h+='<section class="rep-sec"><h3>Tenancy</h3><p>Average rent per occupied bed is '+fm(Math.round(avgRent))+'. '+leftY.length+' tenants moved out this year. '+(badDebt.length?badDebt.length+' left with unpaid balances totalling '+fm(sum(badDebt.map(x=>x.L.balance)))+' (possible bad debt).':'No one left with an unpaid balance.')+'</p>'+(badDebt.length?tbl(['Tenant','Moved out','Unpaid'],badDebt.map(({t,L})=>[esc(t.name),fdate(t.moveOut),fm(L.balance)]),null,[2]):'')+'</section></article>';
+  const text=S.settings.propertyName+' – Annual review '+Y+'\n\nCollections: '+fm(tot.coll)+'\nBilled: '+fm(tot.billed)+'\nOperating expenses: '+fm(tot.exp)+'\nRepairs: '+fm(tot.mc)+'\nNet operating income: '+fm(tot.noi)+' ('+pct(tot.noi,tot.coll)+'% margin)\nAverage occupancy: '+pct(avgOcc,TOTALBEDS)+'%\nRevenue per available bed: '+fm(Math.round(revpab))+'/month\nRetention: '+retention+'%\nMove-outs: '+leftY.length+(badDebt.length?' ('+badDebt.length+' with unpaid balances, '+fm(sum(badDebt.map(x=>x.L.balance)))+')':'')+sig();
+  return {html:h,text,subject:'Annual review '+Y+' – '+S.settings.propertyName,file:'annual-'+Y};
+}
+function repExecutive(P){
+  const s=periodStats(P);const prev=periodStats(addMonths(P,-1));
+  const Y=P.slice(0,4);const ytd=[];for(let m=1;m<=+P.slice(5);m++)ytd.push(periodStats(Y+'-'+pad(m)));
+  const ytdColl=sum(ytd.map(x=>x.collected)),ytdNoi=sum(ytd.map(x=>x.noi));
+  const vacant=TOTALBEDS-occupancyOn(P===THISM?TODAY:lastDay(P));const lost=vacant*(+S.settings.defaultRent||0);
+  const arr=allArrears();const arrTot=sum(arr.map(x=>x.L.balance));
+  const exp60=actives().filter(t=>t.contractEnd&&t.contractEnd>=TODAY&&diffDays(TODAY,t.contractEnd)<=60).sort((a,b)=>a.contractEnd.localeCompare(b.contractEnd));
+  const holdover=actives().filter(t=>t.contractEnd&&t.contractEnd<TODAY);
+  const urgent=S.maint.filter(m=>m.status!=='Done'&&(m.priority==='Urgent'||m.priority==='High'));
+  const nextBill=sum(actives().map(t=>+t.rent||0));
+  const d=(a,b)=>{const x=a-b;return (x>=0?'+':'−')+fm(Math.abs(x)).replace(/^−/,'')};
+  const recs=[];
+  if(s.occPct<90)recs.push(vacant+' beds are empty, about '+fm(lost)+' a month in lost rent. Refresh listings, offer a referral discount, or consider short-term stays.');
+  if(s.rate<95&&s.billed>0)recs.push('Collection rate is '+s.rate+'%. Follow up the '+Math.min(3,arr.length)+' largest balances ('+arr.slice(0,3).map(x=>x.t.name+' '+fm(x.L.balance)).join(', ')+') and enforce the late penalty consistently.');
+  if(exp60.length)recs.push(exp60.length+' contracts end in the next 60 days. Send renewal offers now to keep beds filled.');
+  if(holdover.length)recs.push(holdover.length+' tenants are staying past their contract end. Get renewals signed to protect the deposit terms.');
+  if(urgent.length)recs.push(urgent.length+' high-priority repairs are still open ('+urgent.slice(0,3).map(m=>m.title+', Room '+m.room).join('; ')+'). Close these to avoid tenant complaints and move-outs.');
+  if(s.collected&&pct(s.opex,s.collected)>45)recs.push('Expenses took '+pct(s.opex,s.collected)+'% of collections. Review electricity use and supplier rates.');
+  if(!recs.length)recs.push('Operations are on track. Keep the same collection routine and preventive maintenance schedule.');
+  const headline=fper(P)+': '+s.occPct+'% occupied ('+s.occ+' of '+TOTALBEDS+' beds), '+fm(s.collected)+' collected ('+s.rate+'% of billings), and '+fm(s.noi)+' net after expenses. Outstanding balances total '+fm(arrTot)+'.';
+  let h='<article class="report" id="reportDoc">'+repHead('Executive report to owner',fper(P),'Prepared for '+(S.settings.ownerName||'the owner')+' · Focus: profitability, risk and decisions needed');
+  h+='<section class="rep-sec"><p class="headline">'+esc(headline)+'</p></section>';
+  h+='<section class="rep-sec"><div class="rep-kpis">'+rk('Collected',fm(s.collected),d(s.collected,prev.collected)+' vs last month')+rk('Net operating income',fm(s.noi),d(s.noi,prev.noi)+' vs last month')+rk('Occupancy',s.occPct+'%',(s.occ-prev.occ>=0?'+':'')+(s.occ-prev.occ)+' beds vs last month')+rk('Year to date',fm(ytdColl),'NOI '+fm(ytdNoi))+'</div></section>';
+  h+='<section class="rep-sec"><h3>Portfolio snapshot</h3>'+tbl(['Measure','Value'],[['Beds occupied',s.occ+' of '+TOTALBEDS],['Vacant beds',vacant+' (≈'+fm(lost)+'/mo potential)'],['Billed this month',fm(s.billed)],['Operating expenses + repairs',fm(s.opex)],['Outstanding balances',fm(arrTot)+' across '+arr.length+' tenants'],['Deposits held (active tenants)',fm(sum(actives().map(t=>+t.deposit||0)))],['Expected rent next month',fm(nextBill)]],null,[1])+'</section>';
+  h+='<section class="rep-sec"><h3>Risks to watch</h3><ul class="rep-list">'+
+    '<li><b>Contract expirations (60 days):</b> '+(exp60.length?exp60.map(t=>esc(t.name)+' '+fdateS(t.contractEnd)).join(', '):'none')+'</li>'+
+    '<li><b>Holdover tenants:</b> '+(holdover.length?holdover.map(t=>esc(t.name)).join(', '):'none')+'</li>'+
+    '<li><b>Largest arrears:</b> '+(arr.length?arr.slice(0,5).map(x=>esc(x.t.name)+' '+fm(x.L.balance)).join(', '):'none')+'</li>'+
+    '<li><b>High-priority repairs open:</b> '+(urgent.length?urgent.map(m=>esc(m.title)+' (Room '+esc(m.room)+')').join(', '):'none')+'</li></ul></section>';
+  h+='<section class="rep-sec"><h3>Recommendations</h3><ol class="rep-list">'+recs.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol></section></article>';
+  const text='Hi '+(S.settings.ownerName||'')+',\n\nExecutive report for '+S.settings.propertyName+', '+fper(P)+'.\n\n'+headline+'\n\nKEY NUMBERS\n• Collected: '+fm(s.collected)+' ('+d(s.collected,prev.collected)+' vs last month)\n• Net operating income: '+fm(s.noi)+'\n• Occupancy: '+s.occ+'/'+TOTALBEDS+' ('+s.occPct+'%)\n• Year to date: '+fm(ytdColl)+' collected, '+fm(ytdNoi)+' NOI\n• Outstanding balances: '+fm(arrTot)+'\n• Expected rent next month: '+fm(nextBill)+'\n\nRISKS\n• Contracts ending in 60 days: '+exp60.length+'\n• Holdover tenants: '+holdover.length+'\n• High-priority repairs open: '+urgent.length+'\n\nRECOMMENDATIONS\n'+recs.map((x,i)=>(i+1)+'. '+x).join('\n')+sig();
+  return {html:h,text,subject:'Executive report – '+fper(P)+' – '+S.settings.propertyName,file:'executive-'+P};
+}
+
+/* ---------- sheets ---------- */
+function openSheet(title,body,live){
+  $('#sheet').innerHTML='<div class="sh-head"><h2>'+esc(title)+'</h2><button class="iconbtn" data-act="close" aria-label="Close">'+ic(I.x)+'</button></div><div class="sh-body">'+body+'</div>';
+  $('#sheetWrap').hidden=false;S.sheetLive=live||null;document.body.style.overflow='hidden';
+  const f=$('#sheet input:not([type=hidden]):not([readonly]),#sheet select');if(f&&!live&&window.matchMedia('(min-width:700px)').matches)f.focus();
+}
+function closeSheet(){$('#sheetWrap').hidden=true;S.sheetLive=null;document.body.style.overflow='';}
+function refreshLive(fn){const b=$('#sheet .sh-body');if(b){const st=$('#sheet').scrollTop;b.innerHTML=fn();$('#sheet').scrollTop=st}}
+const fld=(label,input,hint)=>'<div class="fld"><label>'+esc(label)+'</label>'+input+(hint?'<span class="hint">'+hint+'</span>':'')+'</div>';
+const inp=(name,val,type,attrs)=>'<input name="'+name+'" id="f_'+name+'" type="'+(type||'text')+'" value="'+esc(val==null?'':val)+'"'+(type==='number'?' step="any" min="0" inputmode="decimal"':'')+' '+(attrs||'')+'>';
+const sel=(name,opts,val,attrs)=>'<select name="'+name+'" id="f_'+name+'" '+(attrs||'')+'>'+opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return '<option value="'+esc(v)+'"'+(String(v)===String(val)?' selected':'')+'>'+esc(l)+'</option>'}).join('')+'</select>';
+const fval=(f,n)=>{const el=f.elements[n];return el?String(el.value).trim():''};
+const fnum=(f,n)=>{const v=parseFloat(fval(f,n));return isFinite(v)?Math.round(v*100)/100:0};
+
+function sheetTenant(id){
+  const body=()=>{const t=tById(id);if(!t)return '<div class="empty">This tenant was removed.</div>';
+    const L=ledger(t);const st=tenantStatus(t);const left=t.contractEnd?diffDays(TODAY,t.contractEnd):null;
+    let h='<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div style="min-width:0"><div class="mono muted">'+esc(t.bedId)+' · '+esc(bedLabel(t.bedId))+'</div><div style="font-family:var(--f-display);font-size:20px;font-weight:700">'+esc(t.name)+'</div></div><span class="pill '+st[1]+'">'+st[0]+'</span></div>';
+    h+='<div class="kpis">'+kpi('Balance',fm(L.balance),(L.overdue>0?fm(L.overdue)+' overdue':'')+(L.penalties>0?' · incl. '+fm(L.penalties)+' penalty':''))+kpi(t.status==='active'?'Contract left':'Moved out',t.status==='active'?(left==null?'—':left<0?Math.abs(left)+'d over':left+' days'):fdateS(t.moveOut),t.status==='active'?'ends '+fdate(t.contractEnd):'')+'</div>';
+    if(t.status==='active')h+='<div class="btns"><button class="btn pri" data-act="pay" data-id="'+t.id+'">'+ic(I.cash)+'Record payment</button><button class="btn" data-act="charge" data-id="'+t.id+'">'+ic(I.plus)+'Add charge</button><button class="btn" data-act="renew" data-id="'+t.id+'">'+ic(I.refresh)+'Renew</button><button class="btn" data-act="transfer" data-id="'+t.id+'">'+ic(I.swap)+'Transfer bed</button><button class="btn danger" data-act="moveout" data-id="'+t.id+'">'+ic(I.out)+'Move out & settle</button></div>';
+    else if(L.balance>0.5)h+='<div class="btns"><button class="btn pri" data-act="pay" data-id="'+t.id+'">'+ic(I.cash)+'Record payment</button></div>';
+    h+='<div class="btns">'+mailBtn(T.statement(t,L),'Email statement')+(t.status==='active'?aLink(gcal('Contract ends: '+t.name+' ('+t.bedId+')',t.contractEnd,'Renewal or move-out for '+bedLabel(t.bedId)),'Contract end → Calendar','cal'):mailBtn(T.settlement(t),'Email settlement'))+'<button class="btn sm" data-act="editTenant" data-id="'+t.id+'">Edit details</button></div>';
+    h+='<div class="card pad"><dl class="kv"><dt>Phone</dt><dd>'+esc(t.phone||'—')+'</dd><dt>Email</dt><dd>'+esc(t.email||'—')+'</dd><dt>Emergency contact</dt><dd>'+esc(t.emergency||'—')+'</dd><dt>Move-in</dt><dd>'+fdate(t.moveIn)+'</dd><dt>Contract end</dt><dd>'+fdate(t.contractEnd)+'</dd><dt>Monthly rent</dt><dd>'+fm(t.rent)+'</dd><dt>Deposit held</dt><dd>'+fm(t.status==='active'?t.deposit:0)+'</dd>'+(t.notes?'<dt>Notes</dt><dd>'+esc(t.notes)+'</dd>':'')+'</dl></div>';
+    if(t.settlement){const s=t.settlement;h+='<div class="sumbox"><div class="lbl">Move-out settlement · '+fdate(t.moveOut)+'</div><div class="ln"><span>Balance before move-out</span><span>'+fm(s.priorBalance)+'</span></div><div class="ln"><span>Final charges</span><span>'+fm(s.charges)+'</span></div><div class="ln"><span>Deposit applied</span><span>−'+fm(s.depositApplied)+'</span></div><div class="ln tot"><span>'+(s.net>0?'Tenant owed':s.net<0?'Refunded':'Settled')+'</span><span>'+fm(Math.abs(s.net))+'</span></div>'+(s.net>0?'<div class="ln"><span>Collected at move-out</span><span>'+fm(s.collected)+'</span></div>':'')+'</div>';}
+    h+='<section><div class="sec-h"><h2>Ledger</h2><span class="muted num" style="font-size:12px">billed '+fm(L.billed)+' · paid '+fm(L.paid)+'</span></div>';
+    const lines=[...L.bills.map(b=>({d:b.due,html:'<tr><td>'+fdateS(b.due)+'</td><td>'+esc(b.label)+'<div class="muted" style="font-size:11px">'+(b.items||[]).map(i=>esc(i.label)+' '+fm(i.amount)).join(' · ')+'</div></td><td class="r">'+fm(b.total)+'</td><td class="r"></td><td><span class="pill '+(b.status==='paid'?'p-good':b.overdue?'p-bad':b.status==='partial'?'p-warn':'p-idle')+'">'+(b.status==='paid'?'Paid':b.overdue?'Overdue':b.status==='partial'?'Partial':'Unpaid')+'</span>'+(b.kind==='penalty'?(b.accruing?'<div class="muted" style="font-size:11px;margin-top:3px">still adding up</div>':'')+'<div style="margin-top:4px"><button class="btn sm" data-act="waive" data-id="'+t.id+'" data-b="'+esc(b.forBill)+'" data-v="1" data-confirm>Waive</button></div>':'')+(b.pen&&b.pen.waived?'<div class="muted" style="font-size:11px;margin-top:3px">Penalty '+fm(b.pen.amt)+' waived</div><div style="margin-top:4px"><button class="btn sm" data-act="waive" data-id="'+t.id+'" data-b="'+esc(b.id)+'" data-v="0">Restore</button></div>':'')+'</td></tr>'})),
+      ...L.pays.map(p=>({d:p.date,html:'<tr><td>'+fdateS(p.date)+'</td><td>'+esc(p.method)+(p.ref?' · '+esc(p.ref):'')+(p.note?'<div class="muted" style="font-size:11px">'+esc(p.note)+'</div>':'')+'</td><td class="r"></td><td class="r">'+fm(p.amount)+'</td><td><button class="btn sm danger" data-act="delPay" data-id="'+t.id+'" data-p="'+p.id+'" data-confirm>Void</button></td></tr>'}))].sort((a,b)=>b.d.localeCompare(a.d));
+    h+='<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Item</th><th class="r">Charge</th><th class="r">Payment</th><th></th></tr></thead><tbody>'+(lines.length?lines.map(x=>x.html).join(''):'<tr><td colspan="5" class="muted">No entries</td></tr>')+'</tbody></table></div></section>';
+    if(t.status!=='active')h+='<div><button class="btn sm danger" data-act="delTenant" data-id="'+t.id+'" data-confirm>Delete tenant record</button></div>';
+    return h;};
+  openSheet('Tenant',body(),()=>refreshLive(body));
+}
+
+function formTenant(bed,editId){
+  const t=editId?tById(editId):null;const s=S.settings;
+  const beds=vacantBeds();if(t&&!beds.includes(t.bedId))beds.unshift(t.bedId);
+  if(!beds.length&&!t){openSheet('New tenant','<div class="empty">All '+TOTALBEDS+' beds are taken. Move a tenant out first to free a bed.</div>');return}
+  const rent=t?t.rent:'';
+  const body='<form class="f" data-form="tenant" data-id="'+(t?t.id:'')+'">'+
+   '<fieldset class="fs"><legend>Tenant</legend>'+fld('Full name',inp('name',t&&t.name,'text','required autocomplete="off"'))+'<div class="grid2">'+fld('Phone',inp('phone',t&&t.phone,'tel'))+fld('Email',inp('email',t&&t.email,'email'))+'</div>'+fld('Emergency contact',inp('emergency',t&&t.emergency,'text','placeholder="Name · relation · phone"'))+'</fieldset>'+
+   '<fieldset class="fs"><legend>Bed & contract</legend>'+(t?fld('Bed','<input readonly value="'+esc(t.bedId+' · '+bedLabel(t.bedId))+'">','Use “Transfer bed” to move this tenant.'):fld('Bed',sel('bedId',beds.map(c=>[c,bedLabel(c)]),bed||beds[0],'required')))+'<label class="check"><input type="checkbox" name="wholeRoom"'+(t&&t.wholeRoom?' checked':'')+'> Rents the whole room (all beds)</label>'+
+   '<div class="grid2">'+fld('Move-in date',inp('moveIn',t?t.moveIn:TODAY,'date','required'))+(t?'':fld('Contract length',sel('months',[[3,'3 months'],[6,'6 months'],[12,'12 months'],[0,'Custom']],12)))+'</div>'+
+   fld('Contract end date',inp('contractEnd',t?t.contractEnd:addDays(addMonthsDate(TODAY,12),-1),'date','required'))+
+   fld('Monthly rent for this tenant ('+cur()+')',inp('rent',rent,'number','required placeholder="e.g. '+esc(s.defaultRent)+'"'),t?'Changes apply to the next bills you generate.':'Each tenant can have a different rent.')+'<div class="grid2">'+fld('Deposit ('+cur()+')',inp('deposit',t?t.deposit:rent,'number'))+(t?'':fld('Advance paid ('+cur()+')',inp('advance',rent,'number')))+'</div>'+(t?'':'<div class="sumbox" id="firstBill"></div>')+
+   (t?'':'<div class="grid2">'+fld('Paid by',sel('method',METHODS,'Cash'))+fld('Reference',inp('ref','','text','placeholder="Optional"'))+'</div><span class="hint muted" style="font-size:11.5px">The first bill is due on the move-in date and is prorated if the tenant starts after the 1st. The advance is recorded as a payment; anything above the first bill stays as credit for the next bill. The deposit is held until move-out.</span>')+'</fieldset>'+
+   fld('Notes',('<textarea name="notes" id="f_notes">'+esc(t?t.notes:'')+'</textarea>'))+
+   '<button class="btn pri block" type="submit">'+(t?'Save changes':'Add tenant')+'</button></form>';
+  openSheet(t?'Edit tenant':'New tenant',body);if(!t)updFirstBill($('#sheet form'));
+}
+function updFirstBill(f){const box=$('#firstBill');if(!box||!f)return;const rent=fnum(f,'rent'),mi=fval(f,'moveIn')||TODAY;
+  if(!(rent>0)){box.innerHTML='<div class="muted" style="font-size:12.5px">Enter the rent to preview the first bill.</div>';return}
+  const items=firstBillItems(rent,mi);box.innerHTML='<div class="lbl">First bill · '+esc(fper(mi.slice(0,7)))+' · due '+fdate(mi)+'</div>'+items.map(i=>'<div class="ln"><span>'+esc(i.label)+'</span><span>'+fm(i.amount)+'</span></div>').join('')+'<div class="ln tot"><span>Total</span><span>'+fm(sum(items.map(i=>i.amount)))+'</span></div>'}
+function nextStepsTenant(t){
+  openSheet('Tenant added','<div class="banner info"><div><b>'+esc(t.name)+'</b> is set for '+esc(bedLabel(t.bedId))+'. Add the key dates to your calendar and send a welcome email.</div></div><div class="card list">'+
+   '<div class="trig"><span class="ic-chip c-movein">'+ic(I.in)+'</span><div class="main"><b>Move-in · '+fdate(t.moveIn)+'</b><div class="acts">'+aLink(gcal('Move-in: '+t.name+' ('+t.bedId+')',t.moveIn,bedLabel(t.bedId)+'\nPhone: '+(t.phone||'')),'Add to Google Calendar','cal')+mailBtn(T.welcome(t),'Send welcome email')+'</div></div></div>'+
+   '<div class="trig"><span class="ic-chip c-end">'+ic(I.clock)+'</span><div class="main"><b>Contract end · '+fdate(t.contractEnd)+'</b><div class="muted" style="font-size:12.5px">The app will also remind you '+S.settings.reminderDays+' days before.</div><div class="acts">'+aLink(gcal('Contract ends: '+t.name+' ('+t.bedId+')',t.contractEnd,'Renewal or move-out for '+bedLabel(t.bedId)),'Add to Google Calendar','cal')+aLink(gcal('Renewal reminder: '+t.name+' ('+t.bedId+')',addDays(t.contractEnd,-(+S.settings.reminderDays||30)),'Contract ends '+fdate(t.contractEnd)+'. Send renewal offer.'),'Add '+S.settings.reminderDays+'-day reminder','clock')+'</div></div></div></div>'+
+   '<button class="btn block" data-act="tenant" data-id="'+t.id+'">Open tenant</button>');
+}
+function formPayment(tid){
+  const opts=S.tenants.filter(t=>t.status==='active'||ledger(t).balance>0.5).sort((a,b)=>(a.bedId||'').localeCompare(b.bedId||''));
+  if(!opts.length){openSheet('Record payment','<div class="empty">No tenants yet.</div>');return}
+  const t=tid?tById(tid):opts.find(x=>ledger(x).balance>0.5)||opts[0];const L=ledger(t);
+  const body='<form class="f" data-form="payment">'+fld('Tenant',sel('tid',opts.map(x=>[x.id,x.bedId+' · '+x.name+(ledger(x).balance>0.5?' · owes '+fm(ledger(x).balance):'')]),t.id,'data-paytenant'))+
+   '<div class="sumbox" id="payBal"><div class="ln"><span>Current balance</span><b>'+fm(L.balance)+'</b></div></div>'+
+   '<div class="grid2">'+fld('Amount ('+cur()+')',inp('amount',Math.max(0,L.balance)||t.rent,'number','required'))+fld('Date',inp('date',TODAY,'date','required'))+'</div><div class="grid2">'+fld('Method',sel('method',METHODS,'Cash'))+fld('Reference no.',inp('ref','','text','placeholder="GCash / bank ref"'))+'</div>'+fld('Note',inp('note',''))+
+   '<button class="btn pri block" type="submit">Record payment</button></form>';
+  openSheet('Record payment',body);
+}
+function receiptSheet(t,p){
+  const L=ledger(t);
+  openSheet('Payment recorded','<div class="sumbox"><div class="ln"><span>'+esc(t.name)+' · '+esc(t.bedId)+'</span><b>'+fm(p.amount)+'</b></div><div class="ln"><span>'+fdate(p.date)+' · '+esc(p.method)+'</span><span>'+esc(p.ref||'')+'</span></div><div class="ln tot"><span>'+(L.balance<0?'Credit on account':'Remaining balance')+'</span><span>'+fm(Math.abs(L.balance))+'</span></div></div><div class="btns">'+mailBtn(T.receipt(t,p,L),'Email receipt')+'<button class="btn" data-act="copyText" data-text="'+esc(T.receipt(t,p,L)[2])+'">'+ic(I.copy)+'Copy receipt</button><button class="btn" data-act="pay">Record another</button></div>');
+}
+function formCharge(tid){
+  const t=tById(tid);
+  openSheet('Add charge','<form class="f" data-form="charge" data-id="'+t.id+'"><div class="muted">'+esc(t.name)+' · '+esc(t.bedId)+'</div>'+fld('What is it for?',sel('preset',['Electricity','Water','Internet','Laundry','Damage','Key replacement','Late fee','Other'],'Electricity'))+fld('Description',inp('label','','text','placeholder="e.g. Electricity – Nov share"'))+'<div class="grid2">'+fld('Amount ('+cur()+')',inp('amount','','number','required'))+fld('Due date',inp('due',TODAY,'date','required'))+'</div><button class="btn pri block" type="submit">Add charge</button></form>');
+}
+function formGenerate(){
+  const P=S.ui.billPeriod;const s=S.settings;
+  const elig=actives().filter(t=>t.moveIn<=lastDay(P));
+  const already=elig.filter(t=>(t.bills||[]).some(b=>b.period===P&&b.kind==='rent'));
+  const todo=elig.length-already.length;
+  openSheet('Generate bills · '+fper(P),'<form class="f" data-form="generate"><input type="hidden" name="period" value="'+P+'">'+
+   '<div class="sumbox"><div class="ln"><span>Active tenants for '+fper(P)+'</span><b>'+elig.length+'</b></div><div class="ln"><span>Already billed (skipped)</span><span>'+already.length+'</span></div><div class="ln tot"><span>Bills to create</span><span>'+todo+'</span></div></div>'+
+   fld('Due date',inp('due',dueFor(P),'date','required'),esc(penaltyRule()))+
+   '<label class="check"><input type="checkbox" name="rent" checked> Include each tenant’s own monthly rent</label>'+
+   '<label class="check"><input type="checkbox" name="water" checked> Water, fixed '+fm(s.waterRate)+' per 30 days</label>'+
+   '<fieldset class="fs"><legend>Other charges per bed (optional)</legend><div class="grid3">'+fld('Electricity ('+cur()+')',inp('elec','','number','placeholder="0"'))+fld('Internet ('+cur()+')',inp('wifi','','number','placeholder="0"'))+fld('Other ('+cur()+')',inp('other','','number','placeholder="0"'))+'</div>'+fld('Label for “Other”',inp('otherLabel','Association dues'))+'</fieldset>'+
+   '<div id="genProg" class="muted"></div><button class="btn pri block" type="submit"'+(todo?'':' disabled')+'>Create '+todo+' bills</button></form>');
+}
+function formRenew(tid){
+  const t=tById(tid);const base=t.contractEnd&&t.contractEnd>TODAY?t.contractEnd:TODAY;
+  openSheet('Renew contract','<form class="f" data-form="renew" data-id="'+t.id+'"><div class="muted">'+esc(t.name)+' · '+esc(t.bedId)+' · current end '+fdate(t.contractEnd)+'</div>'+fld('Extend by',sel('months',[[3,'3 months'],[6,'6 months'],[12,'12 months']],12,'data-renewbase="'+base+'"'))+fld('New contract end',inp('contractEnd',addMonthsDate(base,12),'date','required'))+fld('Monthly rent from next bill ('+cur()+')',inp('rent',t.rent,'number','required'))+'<button class="btn pri block" type="submit">Renew contract</button></form>');
+}
+function formTransfer(tid){
+  const t=tById(tid);const beds=vacantBeds();
+  openSheet('Transfer bed',beds.length?'<form class="f" data-form="transfer" data-id="'+t.id+'"><div class="muted">'+esc(t.name)+' is in '+esc(bedLabel(t.bedId))+'.</div>'+fld('Move to',sel('bedId',beds.map(c=>[c,c+' · '+bedLabel(c)]),beds[0]))+fld('Note',inp('note','','text','placeholder="Reason for transfer"'))+'<button class="btn pri block" type="submit">Transfer</button></form>':'<div class="empty">No vacant beds to transfer to.</div>');
+}
+function formMoveOut(tid){
+  const t=tById(tid);const L=ledger(t);const mo=TODAY;
+  const body='<form class="f" data-form="moveout" data-id="'+t.id+'"><div class="muted">'+esc(t.name)+' · '+esc(bedLabel(t.bedId))+' · rent '+fm(t.rent)+'/mo</div>'+
+   fld('Move-out date',inp('moveOut',mo,'date','required'))+
+   fld('Final rent + water for the last partial month ('+cur()+')',inp('prorate',suggestProrate(t,mo),'number'),'<span id="proHint">'+prorateHint(t,mo)+'</span>')+
+   '<fieldset class="fs"><legend>Deductions</legend>'+[['Cleaning',''],['Damages',''],['Unpaid utilities','']].map((d,i)=>'<div class="grid2">'+fld('Item',inp('dl'+i,d[0]))+fld('Amount ('+cur()+')',inp('da'+i,'','number','placeholder="0"'))+'</div>').join('')+'</fieldset>'+
+   fld('Deposit to apply ('+cur()+')',inp('deposit',t.deposit||0,'number'),'Deposit held: '+fm(t.deposit||0))+
+   '<div class="sumbox" id="moSum"></div>'+
+   '<div class="grid2">'+fld('Collected now / refunded ('+cur()+')',inp('settleAmt','','number'))+fld('Method',sel('method',METHODS,'Cash'))+'</div>'+
+   fld('Notes',inp('notes','','text','placeholder="Condition of bed, keys returned…"'))+
+   '<button class="btn danger block" type="submit">Confirm move-out & settle</button></form>';
+  openSheet('Move out & settle',body);calcMoveOut($('#sheet form'),true);
+}
+function suggestProrate(t,mo){const P=mo.slice(0,7);if((t.bills||[]).some(b=>b.period===P&&b.kind==='rent'))return 0;const d=Math.min(30,+mo.slice(8));return Math.round(((+t.rent||0)+(+S.settings.waterRate||0))*d/30)}
+function prorateHint(t,mo){const P=mo.slice(0,7);return (t.bills||[]).some(b=>b.period===P&&b.kind==='rent')?fper(P)+' rent is already billed.':'Suggested: rent + water for '+Math.min(30,+mo.slice(8))+'/30 days of '+fper(P)+'.'}
+function calcMoveOut(f,init){
+  const t=tById(f.dataset.id);const L=ledger(t);
+  const charges=fnum(f,'prorate')+fnum(f,'da0')+fnum(f,'da1')+fnum(f,'da2');
+  const dep=Math.min(fnum(f,'deposit'),+t.deposit||0);
+  const net=Math.round((L.balance+charges-dep)*100)/100;
+  if(init||f.elements.settleAmt.dataset.touched!=='1')f.elements.settleAmt.value=Math.abs(net)||'';
+  $('#moSum').innerHTML='<div class="ln"><span>Current balance</span><span>'+fm(L.balance)+'</span></div><div class="ln"><span>Final charges</span><span>'+fm(charges)+'</span></div><div class="ln"><span>Deposit applied</span><span>−'+fm(dep)+'</span></div><div class="ln tot"><span>'+(net>0?'Tenant pays':net<0?'Refund to tenant':'Fully settled')+'</span><span>'+fm(Math.abs(net))+'</span></div>';
+  const lb=f.querySelector('label[for="f_settleAmt"]')||f.elements.settleAmt.closest('.fld').querySelector('label');lb.textContent=net<0?'Refund paid out ('+cur()+')':'Collected now ('+cur()+')';
+}
+function formRepair(id,pre){
+  const m=id?mById(id):null;const s=S.settings;pre=pre||{};
+  const body='<form class="f" data-form="repair" data-id="'+(m?m.id:'')+'">'+fld('Issue',inp('title',m?m.title:'','text','required placeholder="e.g. Leaking faucet in CR"'))+
+   '<div class="grid2">'+fld('Room',sel('room',ROOMLIST.map(r=>[r.id,'Room '+r.id+(r.type?' ('+r.type+')':'')]),m?m.room:(pre.room||(ROOMLIST[0]||{}).id)))+fld('Bed',sel('bed',[['','Whole room'],...Array.from({length:Math.max(...ROOMLIST.map(r=>r.beds),4)},(_,i)=>[String(i+1),'Bed '+(i+1)])],m?m.bed:(pre.bed||'')))+'</div>'+
+   '<div class="grid2">'+fld('Category',sel('category',MCATS,m?m.category:'Plumbing'))+fld('Priority',sel('priority',PRIOS,m?m.priority:'Medium'))+'</div>'+
+   fld('Details',('<textarea name="description" id="f_description" placeholder="What happened, where exactly, access notes">'+esc(m?m.description:'')+'</textarea>'))+
+   '<div class="grid2">'+fld('Reported by',inp('reportedBy',m?m.reportedBy:'','text','placeholder="Tenant or staff"'))+fld('Date reported',inp('reportedDate',m?m.reportedDate:TODAY,'date','required'))+'</div>'+
+   '<fieldset class="fs"><legend>Schedule & assign</legend>'+fld('Scheduled date',inp('scheduledDate',m?m.scheduledDate:'','date'),'Setting a date marks the job Scheduled and adds it to the calendar.')+'<div class="grid2">'+fld('Technician',inp('assigneeName',m?m.assigneeName:s.techName))+fld('Technician email',inp('assigneeEmail',m?m.assigneeEmail:s.techEmail,'email'))+'</div></fieldset>'+
+   '<button class="btn pri block" type="submit">'+(m?'Save changes':'Log request')+'</button></form>';
+  openSheet(m?'Edit request':'New maintenance request',body);
+}
+function sheetRepair(id){
+  const body=()=>{const m=mById(id);if(!m)return '<div class="empty">This request was deleted.</div>';
+    const sp=m.status==='Done'?'p-good':m.status==='In progress'?'p-acc':m.status==='Scheduled'?'p-info':'p-warn';
+    let h='<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div style="min-width:0"><div class="muted">Room '+esc(m.room)+(m.bed?' · Bed '+esc(m.bed):' · whole room')+' · '+esc(m.category)+'</div><div style="font-family:var(--f-display);font-size:19px;font-weight:700">'+esc(m.title)+'</div></div><span class="pill '+sp+'">'+esc(m.status)+'</span></div>';
+    h+='<div class="card pad"><dl class="kv"><dt>Priority</dt><dd>'+esc(m.priority)+'</dd><dt>Reported</dt><dd>'+fdate(m.reportedDate)+(m.reportedBy?' · '+esc(m.reportedBy):'')+'</dd><dt>Scheduled</dt><dd>'+fdate(m.scheduledDate)+'</dd><dt>Technician</dt><dd>'+esc(m.assigneeName||'—')+(m.assigneeEmail?'<br><span class="muted">'+esc(m.assigneeEmail)+'</span>':'')+'</dd>'+(m.status==='Done'?'<dt>Completed</dt><dd>'+fdate(m.completedDate)+'</dd><dt>Cost</dt><dd>'+fm(m.cost)+'</dd>':'')+'</dl>'+(m.description?'<p style="margin:12px 0 0;white-space:pre-wrap">'+esc(m.description)+'</p>':'')+(m.resolution?'<p style="margin:8px 0 0" class="muted">Resolution: '+esc(m.resolution)+'</p>':'')+'</div>';
+    h+='<div><div class="lbl" style="margin-bottom:6px">Update status</div><div class="seg">'+MSTAT.map(s=>'<button class="'+(m.status===s?'on':'')+'" data-act="mStatus" data-id="'+m.id+'" data-v="'+s+'">'+s+'</button>').join('')+'</div></div>';
+    h+='<div><div class="lbl" style="margin-bottom:6px">Notify & schedule</div><div class="btns">'+mailBtn(T.repairTech(m),'Email technician')+mailBtn(T.repairOwner(m),'Email owner')+(m.scheduledDate?aLink(gcal('Repair: '+m.title+' – Room '+m.room,m.scheduledDate,'Priority: '+m.priority+'\n'+(m.description||''),m.assigneeEmail),'Add to Google Calendar','cal'):'')+'</div></div>';
+    h+='<div class="btns"><button class="btn" data-act="editRepair" data-id="'+m.id+'">Edit</button><button class="btn danger" data-act="delRepair" data-id="'+m.id+'" data-confirm>Delete</button></div>';
+    return h;};
+  openSheet('Maintenance request',body(),()=>refreshLive(body));
+}
+function formRepairDone(id){
+  const m=mById(id);
+  openSheet('Mark as done','<form class="f" data-form="repairDone" data-id="'+m.id+'"><div class="muted">'+esc(m.title)+' · Room '+esc(m.room)+'</div><div class="grid2">'+fld('Completed on',inp('completedDate',TODAY,'date','required'))+fld('Cost ('+cur()+')',inp('cost',m.cost||'','number'))+'</div>'+fld('What was done',inp('resolution',m.resolution||''))+'<button class="btn pri block" type="submit">Mark done</button></form>');
+}
+function repairNext(m){
+  openSheet('Request logged','<div class="banner info"><div><b>'+esc(m.title)+'</b> · Room '+esc(m.room)+' is '+esc(m.status.toLowerCase())+'. Send the job to your technician and put it on the calendar.</div></div><div class="btns">'+mailBtn(T.repairTech(m),'Email technician')+mailBtn(T.repairOwner(m),'Email owner')+(m.scheduledDate?aLink(gcal('Repair: '+m.title+' – Room '+m.room,m.scheduledDate,'Priority: '+m.priority+'\n'+(m.description||''),m.assigneeEmail),'Add to Google Calendar','cal'):'')+'</div>'+(m.assigneeEmail||S.settings.techEmail?'':'<div class="muted" style="font-size:12.5px">Tip: add a technician email in Settings so the email opens with the address filled in.</div>')+'<button class="btn block" data-act="repair" data-id="'+m.id+'">Open request</button>');
+}
+function formExpense(){
+  openSheet('Add expense','<form class="f" data-form="expense"><div class="grid2">'+fld('Category',sel('category',ECATS,'Electricity'))+fld('Amount ('+cur()+')',inp('amount','','number','required'))+'</div>'+fld('Date',inp('date',TODAY,'date','required'))+fld('Note',inp('note','','text','placeholder="e.g. Meralco Oct–Nov"'))+'<button class="btn pri block" type="submit">Add expense</button></form>');
+}
+
+/* ---------- form handlers ---------- */
+const F={};
+F.tenant=async f=>{
+  const id=f.dataset.id;const name=fval(f,'name');if(!name)return toast('Enter the tenant’s name.');
+  const moveIn=fval(f,'moveIn'),end=fval(f,'contractEnd');if(end<=moveIn)return toast('Contract end must be after the move-in date.');
+  if(id){const t=clone(tById(id));const wr=!!(f.elements.wholeRoom&&f.elements.wholeRoom.checked);if(wr&&!t.wholeRoom){const busy=S.tenants.filter(x=>x.id!==t.id&&x.status==='active'&&roomOf(x.bedId)===roomOf(t.bedId));if(busy.length)return toast('Room '+roomOf(t.bedId)+' has other tenants. Move them first.')}t.wholeRoom=wr;Object.assign(t,{name,phone:fval(f,'phone'),email:fval(f,'email'),emergency:fval(f,'emergency'),moveIn,contractEnd:end,rent:fnum(f,'rent'),deposit:fnum(f,'deposit'),notes:fval(f,'notes')});await put('tenants',t);toast('Saved');sheetTenant(id);return}
+  const bedId=fval(f,'bedId');if(occupantOf(bedId))return toast(bedId+' was just taken. Pick another bed.');const wholeRoom=!!(f.elements.wholeRoom&&f.elements.wholeRoom.checked);if(wholeRoom&&S.tenants.some(x=>x.status==='active'&&roomOf(x.bedId)===roomOf(bedId)))return toast('Room '+roomOf(bedId)+' has other tenants, so it can’t be rented whole.');
+  const rent=fnum(f,'rent');if(!(rent>0))return toast('Enter this tenant’s monthly rent.');const adv=fnum(f,'advance');
+  const t={id:uid('t'),name,phone:fval(f,'phone'),email:fval(f,'email'),emergency:fval(f,'emergency'),bedId,wholeRoom,moveIn,contractEnd:end,rent,deposit:fnum(f,'deposit'),notes:fval(f,'notes'),status:'active',created:TODAY,
+    bills:[{id:uid('b'),kind:'rent',period:moveIn.slice(0,7),label:'Rent – '+fper(moveIn.slice(0,7)),due:moveIn,items:firstBillItems(rent,moveIn)}],
+    payments:adv>0?[{id:uid('p'),date:moveIn<=TODAY?moveIn:TODAY,amount:adv,method:fval(f,'method'),ref:fval(f,'ref'),note:'Advance at move-in'}]:[]};
+  await put('tenants',t);toast('Tenant added');nextStepsTenant(t);
+};
+F.payment=async f=>{
+  const t=clone(tById(fval(f,'tid')));const amt=fnum(f,'amount');if(!(amt>0))return toast('Enter an amount greater than zero.');
+  const p={id:uid('p'),date:fval(f,'date'),amount:amt,method:fval(f,'method'),ref:fval(f,'ref'),note:fval(f,'note')};
+  t.payments=(t.payments||[]).concat(p);await put('tenants',t);toast('Payment recorded');receiptSheet(tById(t.id),p);
+};
+F.charge=async f=>{
+  const t=clone(tById(f.dataset.id));const amt=fnum(f,'amount');if(!(amt>0))return toast('Enter an amount greater than zero.');
+  const label=fval(f,'label')||fval(f,'preset');const due=fval(f,'due');
+  t.bills=(t.bills||[]).concat({id:uid('b'),kind:'charge',period:due.slice(0,7),label,due,items:[{label,amount:amt}]});
+  await put('tenants',t);toast('Charge added');sheetTenant(t.id);
+};
+F.generate=async f=>{
+  const P=fval(f,'period'),due=fval(f,'due');const extras=[...(f.elements.water.checked&&+S.settings.waterRate>0?[['Water (fixed)',+S.settings.waterRate]]:[]),['Electricity',fnum(f,'elec')],['Internet',fnum(f,'wifi')],[fval(f,'otherLabel')||'Other',fnum(f,'other')]].filter(x=>x[1]>0);
+  const withRent=f.elements.rent.checked;
+  const list=actives().filter(t=>t.moveIn<=lastDay(P)&&!(t.bills||[]).some(b=>b.period===P&&b.kind==='rent'));
+  if(!withRent&&!extras.length)return toast('Include rent or at least one shared charge.');
+  const btn=f.querySelector('button[type=submit]');btn.disabled=true;let n=0;
+  for(const t0 of list){const t=clone(t0);const items=[];if(withRent)items.push({label:'Monthly rent',amount:+t.rent||0});extras.forEach(([l,a])=>items.push({label:l,amount:a}));
+    t.bills=(t.bills||[]).concat({id:uid('b'),kind:'rent',period:P,label:'Rent – '+fper(P),due,items});
+    await put('tenants',t);n++;const g=$('#genProg');if(g)g.textContent='Created '+n+' of '+list.length+'…';}
+  closeSheet();toast(n+' bills created for '+fper(P));
+};
+F.renew=async f=>{
+  const t=clone(tById(f.dataset.id));const end=fval(f,'contractEnd');if(end<=TODAY)return toast('Pick a new end date in the future.');
+  const old=t.contractEnd;t.contractEnd=end;t.rent=fnum(f,'rent');t.renewals=(t.renewals||[]).concat({date:TODAY,from:old,to:end,rent:t.rent});
+  await put('tenants',t);toast('Contract renewed to '+fdate(end));
+  openSheet('Contract renewed','<div class="banner info"><div><b>'+esc(t.name)+'</b> now runs until '+fdate(end)+' at '+fm(t.rent)+'/mo.</div></div><div class="btns">'+aLink(gcal('Contract ends: '+t.name+' ('+t.bedId+')',end,'Renewal or move-out for '+bedLabel(t.bedId)),'New end date → Calendar','cal')+mailBtn([t.email,'Contract renewed – '+bedLabel(t.bedId),'Hi '+t.name.split(' ')[0]+',\n\nYour bedspace contract for '+bedLabel(t.bedId)+' has been renewed until '+fdate(end)+'. Monthly rent: '+fm(t.rent)+'.'+sig()],'Email confirmation')+'</div><button class="btn block" data-act="tenant" data-id="'+t.id+'">Open tenant</button>');
+};
+F.transfer=async f=>{
+  const t=clone(tById(f.dataset.id));const to=fval(f,'bedId');if(occupantOf(to))return toast(to+' is no longer vacant.');if(t.wholeRoom&&S.tenants.some(x=>x.id!==t.id&&x.status==='active'&&roomOf(x.bedId)===roomOf(to)))return toast('Room '+roomOf(to)+' isn’t fully vacant for a whole-room tenant.');
+  t.transfers=(t.transfers||[]).concat({date:TODAY,from:t.bedId,to,note:fval(f,'note')});t.bedId=to;await put('tenants',t);toast('Moved to '+to);sheetTenant(t.id);
+};
+F.moveout=async f=>{
+  const t=clone(tById(f.dataset.id));const L=ledger(t);const mo=fval(f,'moveOut');
+  const items=[];const pr=fnum(f,'prorate');if(pr>0)items.push({label:'Final rent + water (partial month)',amount:pr});
+  for(let i=0;i<3;i++){const a=fnum(f,'da'+i);if(a>0)items.push({label:fval(f,'dl'+i)||'Deduction',amount:a})}
+  const charges=sum(items.map(i=>i.amount));const dep=Math.min(fnum(f,'deposit'),+t.deposit||0);
+  const net=Math.round((L.balance+charges-dep)*100)/100;const amt=fnum(f,'settleAmt');const method=fval(f,'method');
+  if(items.length)t.bills=(t.bills||[]).concat({id:uid('b'),kind:'settlement',period:mo.slice(0,7),label:'Move-out settlement',due:mo,items});
+  if(dep>0)t.payments=(t.payments||[]).concat({id:uid('p'),date:mo,amount:dep,method:'Deposit applied',note:'Security deposit applied at move-out'});
+  let collected=0,refunded=0;
+  if(net>0&&amt>0){collected=Math.min(amt,net);t.payments.push({id:uid('p'),date:mo,amount:collected,method,note:'Collected at move-out'})}
+  if(net<0&&amt>0){refunded=Math.min(amt,-net);t.payments.push({id:uid('p'),date:mo,amount:-refunded,method:'Refund',note:'Deposit refund via '+method})}
+  t.settlement={date:TODAY,priorBalance:L.balance,charges,items,depositApplied:dep,net,collected,refunded,notes:fval(f,'notes')};
+  t.status='moved_out';t.moveOut=mo;t.lastBed=t.bedId;
+  await put('tenants',t);toast(t.name+' moved out. '+t.bedId+' is now vacant.');
+  openSheet('Move-out settled','<div class="sumbox"><div class="lbl">'+esc(t.name)+' · '+esc(t.bedId)+' · '+fdate(mo)+'</div><div class="ln"><span>Balance before move-out</span><span>'+fm(L.balance)+'</span></div><div class="ln"><span>Final charges</span><span>'+fm(charges)+'</span></div><div class="ln"><span>Deposit applied</span><span>−'+fm(dep)+'</span></div><div class="ln tot"><span>'+(net>0?'Tenant owed':net<0?'Refund due':'Settled')+'</span><span>'+fm(Math.abs(net))+'</span></div>'+(net>0?'<div class="ln"><span>Collected</span><span>'+fm(collected)+'</span></div>'+(net-collected>0.5?'<div class="ln" style="color:var(--bad)"><span>Still unpaid</span><span>'+fm(net-collected)+'</span></div>':''):'')+(net<0?'<div class="ln"><span>Refunded</span><span>'+fm(refunded)+'</span></div>':'')+'</div><div class="btns">'+mailBtn(T.settlement(t),'Email settlement to tenant')+'<button class="btn" data-act="copyText" data-text="'+esc(T.settlement(t)[2])+'">'+ic(I.copy)+'Copy statement</button></div><button class="btn block" data-act="nav" data-v="beds">Back to bed map</button>');
+};
+F.repair=async f=>{
+  const id=f.dataset.id;const old=id?mById(id):null;
+  const m=Object.assign(old?clone(old):{id:uid('m'),status:'Open',created:TODAY},{title:fval(f,'title'),room:fval(f,'room'),bed:fval(f,'bed'),category:fval(f,'category'),priority:fval(f,'priority'),description:fval(f,'description'),reportedBy:fval(f,'reportedBy'),reportedDate:fval(f,'reportedDate'),scheduledDate:fval(f,'scheduledDate'),assigneeName:fval(f,'assigneeName'),assigneeEmail:fval(f,'assigneeEmail')});
+  if(!m.title)return toast('Describe the issue.');
+  if(m.scheduledDate&&m.status==='Open')m.status='Scheduled';if(!m.scheduledDate&&m.status==='Scheduled')m.status='Open';
+  await put('maint',m);toast(old?'Saved':'Request logged');old?sheetRepair(m.id):repairNext(m);
+};
+F.repairDone=async f=>{const m=clone(mById(f.dataset.id));m.status='Done';m.completedDate=fval(f,'completedDate');m.cost=fnum(f,'cost');m.resolution=fval(f,'resolution');await put('maint',m);toast('Marked done');sheetRepair(m.id)};
+F.expense=async f=>{const amt=fnum(f,'amount');if(!(amt>0))return toast('Enter an amount greater than zero.');await put('expenses',{id:uid('e'),category:fval(f,'category'),amount:amt,date:fval(f,'date'),note:fval(f,'note')});closeSheet();toast('Expense added')};
+F.settings=async f=>{const s=Object.assign({},S.settings);for(const k of Object.keys(DEFAULTS)){if(f.elements[k])s[k]=typeof DEFAULTS[k]==='number'?fnum(f,k):fval(f,k)}if(!s.propertyName)s.propertyName=DEFAULTS.propertyName;if(!s.currency)s.currency='₱';await saveSettings(s);toast('Settings saved')};
+
+/* ---------- actions ---------- */
+const A={};
+A.nav=d=>{S.view=d.v;closeSheet();render();window.scrollTo(0,0)};
+A.back=()=>{S.view=PARENT[S.view]||'home';render();window.scrollTo(0,0)};
+A.close=closeSheet;
+A.bed=d=>{const t=occupantOf(d.v);if(t)sheetTenant(t.id);else{
+  openSheet(d.v+' · Vacant','<div class="muted">'+esc(bedLabel(d.v))+' is empty.</div><div class="btns"><button class="btn pri" data-act="newTenant" data-bed="'+d.v+'">'+ic(I.userplus)+'Add tenant to this bed</button><button class="btn" data-act="newRepair" data-room="'+esc(roomOf(d.v))+'" data-bed="'+esc(bedNo(d.v))+'">'+ic(I.wrench)+'Log repair</button></div>'+(()=>{const past=S.tenants.filter(t=>t.status!=='active'&&(t.lastBed||t.bedId)===d.v).sort((a,b)=>(b.moveOut||'').localeCompare(a.moveOut||''));return past.length?'<div class="lbl">Previous tenants</div><div class="card list">'+past.map(t=>'<button class="row" data-act="tenant" data-id="'+t.id+'"><div class="main"><div class="t">'+esc(t.name)+'</div><div class="s">'+fdate(t.moveIn)+' – '+fdate(t.moveOut)+'</div></div></button>').join('')+'</div>':''})());}};
+A.tenant=d=>sheetTenant(d.id);
+A.newTenant=d=>formTenant(d.bed);
+A.editTenant=d=>formTenant(null,d.id);
+A.pay=d=>formPayment(d.id);
+A.charge=d=>formCharge(d.id);
+A.renew=d=>formRenew(d.id);
+A.transfer=d=>formTransfer(d.id);
+A.moveout=d=>formMoveOut(d.id);
+A.gen=formGenerate;
+A.waive=async d=>{const t=clone(tById(d.id));const b=(t.bills||[]).find(x=>x.id===d.b);if(!b)return;if(d.v==='1')b.penaltyWaived=true;else delete b.penaltyWaived;await put('tenants',t);toast(d.v==='1'?'Penalty waived':'Penalty restored')};
+A.delPay=async d=>{const t=clone(tById(d.id));t.payments=(t.payments||[]).filter(p=>p.id!==d.p);await put('tenants',t);toast('Payment voided')};
+A.delTenant=async d=>{await del('tenants',d.id);closeSheet();toast('Tenant record deleted')};
+A.newRepair=d=>formRepair(null,{room:d.room,bed:d.bed});
+A.repair=d=>sheetRepair(d.id);
+A.editRepair=d=>formRepair(d.id);
+A.delRepair=async d=>{await del('maint',d.id);closeSheet();toast('Request deleted')};
+A.mStatus=async d=>{const m=clone(mById(d.id));if(d.v==='Done')return formRepairDone(m.id);m.status=d.v;if(d.v!=='Done'){m.completedDate='';}await put('maint',m);toast('Status: '+d.v)};
+A.newExpense=formExpense;
+A.delExpense=async d=>{await del('expenses',d.id);toast('Expense deleted')};
+A.bedFilter=d=>{S.ui.bedFilter=d.v;render()};
+A.billTab=d=>{S.ui.billTab=d.v;render()};
+A.tFilter=d=>{S.ui.tFilter=d.v;render()};
+A.mFilter=d=>{S.ui.mFilter=d.v;render()};
+A.rep=d=>{S.ui.rep=d.v;render()};
+A.calPrev=()=>{S.ui.calMonth=addMonths(S.ui.calMonth,-1);render()};
+A.calNext=()=>{S.ui.calMonth=addMonths(S.ui.calMonth,1);render()};
+A.calDay=d=>{S.ui.calDay=d.v;if(d.v.slice(0,7)!==S.ui.calMonth)S.ui.calMonth=d.v.slice(0,7);render()};
+A.copyText=d=>copyText(d.text);
+A.copyReport=()=>copyText(buildReport().text);
+A.dlReport=async()=>{const r=buildReport();const css=document.querySelector('style').textContent;
+  const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(r.subject)+'</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"><style>'+css+'</style></head><body class="dl">'+r.html+'</body></html>';
+  await saveFile(slug(S.settings.propertyName)+'-'+r.file+'.html',html);};
+A.exportJson=async()=>saveFile(slug(S.settings.propertyName)+'-backup-'+TODAY+'.json',JSON.stringify({exported:TODAY,settings:S.settings,tenants:S.tenants,maintenance:S.maint,expenses:S.expenses},null,1));
+A.rentRoll=async()=>{const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';const rows=[['Bed','Room','Tenant','Phone','Email','Move-in','Contract end','Rent','Deposit','Balance','Status']];
+  for(const c of ALLBEDS){const t=occupantOf(c);if(!t){rows.push([c,roomOf(c),'VACANT','','','','','','','','Vacant']);continue}const L=ledger(t);if(t.wholeRoom&&t.bedId!==c)continue;rows.push([t.wholeRoom?'Room '+roomOf(c)+' (whole)':c,roomOf(c),t.name,t.phone,t.email,t.moveIn,t.contractEnd,t.rent,t.deposit,L.balance,tenantStatus(t)[0]])}
+  await saveFile(slug(S.settings.propertyName)+'-rent-roll-'+TODAY+'.csv',rows.map(r=>r.map(q).join(',')).join('\n'));};
+A.clearSample=async(d,el)=>{el.disabled=true;const ts=S.tenants.filter(t=>t.sample).map(t=>t.id),ms=S.maint.filter(m=>m.sample).map(m=>m.id),es=S.expenses.filter(e=>e.sample).map(e=>e.id);
+  for(const id of ts)await del('tenants',id);for(const id of ms)await del('maint',id);for(const id of es)await del('expenses',id);
+  if(S.settings.sample){const s=Object.assign({},S.settings);delete s.sample;await saveSettings(s)}
+  toast('Example records cleared');};
+const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'bedspace';
+async function saveFile(name,data){
+  if(!S.dl){toast('Downloads aren’t available in this view. Open the app on claude.ai to save files.');return}
+  try{await S.dl.save({filename:name,data});toast('Saved '+name)}catch(e){const c=e&&e.code;if(c==='declined')return;toast(c==='rate_limited'?'A save is already in progress. Try again in a moment.':c==='host_unavailable'?'This app can’t save files. Open it in a browser to download.':'Couldn’t save the file.')}
+}
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){openSheet('Copy text','<textarea readonly id="copyBox" style="width:100%;min-height:260px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)">'+esc(t)+'</textarea><div class="muted" style="font-size:12.5px">Select all and copy.</div>');const b=$('#copyBox');if(b){b.focus();b.select()}}}
+let toastT;function toast(m){const el=$('#toast');el.textContent=m;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2800)}
+function arm(el){el.classList.add('armed');const o=el.innerHTML;el.dataset.orig=o;el.textContent='Tap again to confirm';setTimeout(()=>{if(el.isConnected&&el.classList.contains('armed')){el.classList.remove('armed');el.innerHTML=o}},3500)}
+
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;if(e.target.closest('a[href]'))return;const act=el.dataset.act;
+  if(el.hasAttribute('data-confirm')&&!el.classList.contains('armed')){e.preventDefault();arm(el);return}
+  if(A[act]){e.preventDefault();A[act](el.dataset,el,e)}});
+document.addEventListener('submit',e=>{const f=e.target;if(!f.dataset||!f.dataset.form)return;e.preventDefault();const h=F[f.dataset.form];if(h)Promise.resolve(h(f)).catch(()=>toast('Something went wrong. Try again.'))});
+document.addEventListener('change',e=>{const el=e.target;
+  if(el.dataset&&el.dataset.ui){S.ui[el.dataset.ui]=el.value;render();return}
+  const f=el.form;if(!f)return;
+  if(f.dataset.form==='tenant'&&el.name==='months'&&+el.value>0){const mi=f.elements.moveIn.value||TODAY;f.elements.contractEnd.value=addDays(addMonthsDate(mi,+el.value),-1)}
+  if(f.dataset.form==='tenant'&&el.name==='moveIn'&&f.elements.months&&+f.elements.months.value>0){f.elements.contractEnd.value=addDays(addMonthsDate(el.value,+f.elements.months.value),-1)}
+  if(f.dataset.form==='renew'&&el.name==='months'){f.elements.contractEnd.value=addMonthsDate(el.dataset.renewbase,+el.value)}
+  if(f.dataset.form==='payment'&&el.name==='tid'){const t=tById(el.value),L=ledger(t);$('#payBal').innerHTML='<div class="ln"><span>Current balance</span><b>'+fm(L.balance)+'</b></div>';f.elements.amount.value=Math.max(0,L.balance)||t.rent}
+  if(f.dataset.form==='moveout'&&el.name==='moveOut'){const t=tById(f.dataset.id);f.elements.prorate.value=suggestProrate(t,el.value);$('#proHint').textContent=prorateHint(t,el.value);calcMoveOut(f)}
+  if(f.dataset.form==='charge'&&el.name==='preset'){f.elements.label.value=el.value==='Other'?'':el.value+' – '+fper(THISM)}
+});
+document.addEventListener('input',e=>{const el=e.target;
+  if(el.id==='tq'){S.ui.tQ=el.value;const l=$('#tlist');if(l)l.innerHTML=tenantListHtml();return}
+  const f=el.form;if(f&&f.dataset.form==='moveout'){if(el.name==='settleAmt')el.dataset.touched='1';else calcMoveOut(f)}
+  if(f&&f.dataset.form==='tenant'&&el.name==='rent'&&!f.dataset.id){if(f.elements.deposit)f.elements.deposit.value=el.value;if(f.elements.advance)f.elements.advance.value=el.value}
+  if(f&&f.dataset.form==='tenant'&&(el.name==='rent'||el.name==='moveIn'))updFirstBill(f);
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheetWrap').hidden)closeSheet()});
+
+/* ---------- boot (standalone website) ---------- */
+/* File downloads: a normal website can save files directly. */
+S.dl={save:async({filename,data})=>{const type=/\.json$/.test(filename)?'application/json':/\.csv$/.test(filename)?'text/csv':'text/html';
+  const blob=data instanceof Blob?data:new Blob([data],{type:type+';charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},1500);return {status:'saved'}}};
+/* This-device storage: same calls as the cloud database, kept in the browser's localStorage. */
+function localDb(){
+  const K='bedspace:v1:';const cs={},ds={};
+  const load=c=>{try{return JSON.parse(localStorage.getItem(K+c)||'{}')}catch(e){return {}}};
+  const save=(c,o)=>{try{localStorage.setItem(K+c,JSON.stringify(o))}catch(e){throw {code:'quota_exceeded'}}};
+  const csnap=c=>{const o=load(c);return {docs:Object.keys(o).map(id=>({id,exists:true,data:()=>o[id]})),metadata:{fromCache:false}}};
+  const dsnap=(c,id)=>{const o=load(c);return {id,exists:id in o,data:()=>o[id],metadata:{fromCache:false}}};
+  const emit=(c,id)=>{(cs[c]||[]).forEach(f=>f(csnap(c)));(ds[c+'/'+id]||[]).forEach(f=>f(dsnap(c,id)))};
+  const docRef=(c,id)=>({set:async d=>{const o=load(c);o[id]=d;save(c,o);emit(c,id)},delete:async()=>{const o=load(c);delete o[id];save(c,o);emit(c,id)},
+    onSnapshot:f=>{const k=c+'/'+id;(ds[k]=ds[k]||[]).push(f);setTimeout(()=>f(dsnap(c,id)),0);return()=>{ds[k]=ds[k].filter(x=>x!==f)}}});
+  return {collection:c=>({doc:id=>docRef(c,id),onSnapshot:f=>{(cs[c]=cs[c]||[]).push(f);setTimeout(()=>f(csnap(c)),0);return()=>{cs[c]=cs[c].filter(x=>x!==f)}}}),
+    doc:p=>{const[c,id]=p.split('/');return docRef(c,id)}};
+}
+let unsubs=[];
+function subscribe(db){
+  unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];S.db=db;S.dbError='';
+  Object.keys(S.loaded).forEach(k=>S.loaded[k]=false);
+  const timer=setTimeout(()=>{if(!allLoaded()){S.slow=true;render()}},10000);
+  const done=(k,snap)=>{if(!snap.metadata||!snap.metadata.fromCache)S.loaded[k]=true;if(allLoaded()){clearTimeout(timer);S.slow=false}render()};
+  const onErr=k=>e=>{S.loaded[k]=true;S.dbError=e&&e.code==='permission-denied'?'Your account isn\'t on the allowed list. Add your email to the Firestore rules (setup guide, step 3), then reload.':'The database couldn\'t be reached. Check your connection and reload.';render()};
+  const mapDocs=s=>s.docs.map(d=>Object.assign(clone(d.data()),{id:d.id}));
+  unsubs.push(db.collection('tenants').onSnapshot(s=>{S.tenants=mapDocs(s);done('tenants',s)},onErr('tenants')));
+  unsubs.push(db.collection('maintenance').onSnapshot(s=>{S.maint=mapDocs(s);done('maint',s)},onErr('maint')));
+  unsubs.push(db.collection('expenses').onSnapshot(s=>{S.expenses=mapDocs(s);done('expenses',s)},onErr('expenses')));
+  unsubs.push(db.doc('settings/main').onSnapshot(s=>{S.settings=Object.assign({},DEFAULTS,s.exists?clone(s.data()):{});done('settings',s)},onErr('settings')));
+}
+const FB='https://www.gstatic.com/firebasejs/10.12.2/';
+const loadScript=src=>new Promise((ok,no)=>{const el=document.createElement('script');el.src=src;el.onload=ok;el.onerror=()=>no(new Error('load '+src));document.head.appendChild(el)});
+async function initCloud(cfg){
+  await loadScript(FB+'firebase-app-compat.js');await loadScript(FB+'firebase-auth-compat.js');await loadScript(FB+'firebase-firestore-compat.js');
+  firebase.initializeApp(cfg);
+  const fs=firebase.firestore();try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}
+  firebase.auth().onAuthStateChanged(u=>{
+    if(u){S.user=u.email;$('#login').hidden=true;subscribe(fs)}
+    else{S.user='';unsubs.forEach(x=>{try{x()}catch(e){}});unsubs=[];S.tenants=[];S.maint=[];S.expenses=[];$('#login').hidden=false;render()}
+  });
+}
+const AUTHMSG={'auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'No account with that email. Add it in Firebase → Authentication → Users.','auth/invalid-email':'That email address isn\'t valid.','auth/too-many-requests':'Too many attempts. Wait a few minutes and try again.','auth/network-request-failed':'No connection. Check your internet and try again.','auth/user-disabled':'This account has been disabled.'};
+F.login=async f=>{const err=$('#loginErr');err.textContent='';const btn=f.querySelector('button[type=submit]');btn.disabled=true;
+  try{await firebase.auth().signInWithEmailAndPassword(fval(f,'email'),f.elements.password.value)}catch(e){err.textContent=AUTHMSG[e.code]||'Couldn\'t sign in. Try again.'}btn.disabled=false};
+A.resetPw=async()=>{const em=$('#lg_email').value.trim();const err=$('#loginErr');if(!em){err.textContent='Type your email first, then tap Forgot password.';return}
+  try{await firebase.auth().sendPasswordResetEmail(em);err.textContent='';toast('Password reset email sent to '+em)}catch(e){err.textContent=AUTHMSG[e.code]||'Couldn\'t send the reset email.'}};
+A.signOut=async()=>{if(window.firebase)await firebase.auth().signOut()};
+/* Restore from a backup file made by "Back up all data". */
+document.addEventListener('change',e=>{if(e.target.id!=='restoreFile'||!e.target.files[0])return;const file=e.target.files[0];e.target.value='';
+  const rd=new FileReader();rd.onload=()=>{let d;try{d=JSON.parse(rd.result)}catch(x){toast('That file isn\'t a valid backup.');return}
+    const ok=d&&Array.isArray(d.tenants)&&Array.isArray(d.maintenance||[])&&Array.isArray(d.expenses||[]);if(!ok){toast('That file isn\'t a backup from this app.');return}
+    S.pendingRestore=d;
+    openSheet('Restore from backup','<div class="sumbox"><div class="ln"><span>Tenants</span><b>'+d.tenants.length+'</b></div><div class="ln"><span>Maintenance requests</span><b>'+(d.maintenance||[]).length+'</b></div><div class="ln"><span>Expenses</span><b>'+(d.expenses||[]).length+'</b></div><div class="ln"><span>Settings</span><b>'+(d.settings?'Yes':'No')+'</b></div></div><div class="muted" style="font-size:12.5px">Records with the same ID are replaced. Everything else stays.</div><div id="restoreProg" class="muted"></div><button class="btn pri block" data-act="doRestore">Restore '+(d.tenants.length+(d.maintenance||[]).length+(d.expenses||[]).length)+' records</button>')};
+  rd.readAsText(file)});
+A.doRestore=async(dd,el)=>{const d=S.pendingRestore;if(!d)return;el.disabled=true;let n=0;const all=[...d.tenants.map(x=>['tenants',x]),...(d.maintenance||[]).map(x=>['maint',x]),...(d.expenses||[]).map(x=>['expenses',x])];
+  for(const [k,x] of all){if(!x||!x.id||!/^[A-Za-z0-9_\-.~:@+]+$/.test(x.id))continue;await put(k,x);n++;const p=$('#restoreProg');if(p&&n%10===0)p.textContent='Restored '+n+' of '+all.length+'…'}
+  if(d.settings)await saveSettings(Object.assign({},S.settings,d.settings));S.pendingRestore=null;closeSheet();toast('Restored '+n+' records')};
+async function init(){
+  render();
+  const cfg=window.BEDSPACE_FIREBASE;
+  if(cfg&&cfg.apiKey&&!/PASTE/.test(cfg.apiKey)){
+    try{await initCloud(cfg)}catch(e){S.dbError='Firebase didn\'t load. Check your internet connection and the values in config.js.';render()}
+  }else{S.local=true;subscribe(localDb())}
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+init();
+})();
+</script>
+</body>
+</html>

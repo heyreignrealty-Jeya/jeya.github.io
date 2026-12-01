@@ -1,0 +1,14 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Only these signed-in accounts can read or change records.
+    // Replace with the emails you added in Authentication → Users.
+    match /{document=**} {
+      allow read, write: if request.auth != null
+        && request.auth.token.email in [
+          'manager@example.com',
+          'staff@example.com'
+        ];
+    }
+  }
+}
