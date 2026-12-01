@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Google Sheet Payment Sync</title>
+<style>
+:root{--bg:#f6f7f9;--fg:#17202b;--muted:#5b6878;--line:#dce2ea;--acc:#2453c2;--card:#fff;--note:#fdf3dc;--ok:#dff1e7}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141a;--fg:#e5eaf0;--muted:#97a4b5;--line:#2a3542;--acc:#7aa0f2;--card:#171e27;--note:#352a14;--ok:#16302a}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:740px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:30px 0 8px;padding-top:16px;border-top:2px solid var(--fg)}
+p.lead{color:var(--muted);margin-top:0}ol{padding-left:22px}li{margin:9px 0}
+code{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.9em;overflow-wrap:anywhere}
+pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13px}
+.note{background:var(--note);border-radius:8px;padding:10px 12px;margin:12px 0}.ok{background:var(--ok);border-radius:8px;padding:10px 12px;margin:12px 0}
+b.ui{font-weight:600}a{color:var(--acc)}.time{color:var(--muted);font-size:14px;font-weight:400}
+.tw{overflow-x:auto}table{border-collapse:collapse;font-size:13.5px;min-width:560px}td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}th{background:var(--card)}
+</style></head><body><main>
+<h1>Google Sheet → Bedspace payments</h1>
+<p class="lead">Type payments into a Google Sheet; they appear in your Bedspace website automatically every 5 minutes, and balances, overdue amounts, penalties and reports update. Use a computer for the one-time setup.</p>
+
+<div class="note"><b>You need first:</b> the Firebase setup (sign-in working on your website). Do this with the <b>same Google account that owns the Firebase project</b>.</div>
+
+<h2>How the sheet looks</h2>
+<div class="tw"><table>
+<tr><th>A · Date</th><th>B · Bed</th><th>C · Tenant name</th><th>D · Amount</th><th>E · Method</th><th>F · Reference</th><th>G · Notes</th><th>H · Sync ID</th><th>I · Last synced</th></tr>
+<tr><td>2026-11-30</td><td>2A-1</td><td>John Henry D. Sitjar</td><td>3,700.00</td><td>GCash</td><td>GC12345</td><td></td><td><i>auto</i></td><td><i>auto</i></td></tr>
+<tr><td>2026-12-01</td><td></td><td>Melodee Gamez</td><td>10,000.00</td><td>Cash</td><td></td><td>partial</td><td><i>auto</i></td><td><i>auto</i></td></tr>
+</table></div>
+<ol>
+<li><b>Date, Amount</b> and <b>Tenant name or Bed</b> are required. Bed is written like the app shows it, e.g. <code>2A-1</code> (or just the room, <code>2A</code>).</li>
+<li>Names are matched to tenants automatically. Typos or unknown names go to <b class="ui">Billing → Google Sheet → Needs a tenant</b> in the website, where you pick the tenant once.</li>
+<li>Columns <b>H</b> and <b>I</b> are filled by the sync. Don’t type in or copy them.</li>
+<li>Editing a row updates that payment; deleting a row removes it from Bedspace.</li>
+</ol>
+
+<h2>Step 1 · Create the sheet <span class="time">2 min</span></h2>
+<ol>
+<li>Go to <a href="https://sheets.google.com">sheets.google.com</a> with the Google account that owns your Firebase project → <b class="ui">Blank spreadsheet</b>. Name it, e.g. <code>Bautista Payments</code>.</li>
+<li>Keep it private (don’t publish it or share it publicly). You can share it with staff by email as Editors.</li>
+</ol>
+
+<h2>Step 2 · Add the script <span class="time">5 min</span></h2>
+<ol>
+<li>In the sheet: <b class="ui">Extensions → Apps Script</b>. A new tab opens.</li>
+<li>Click the gear <b class="ui">⚙️ Project Settings</b> (left) → tick <b class="ui">Show "appsscript.json" manifest file in editor</b>.</li>
+<li>Click <b class="ui">&lt;&gt; Editor</b> (left). Open <code>appsscript.json</code>, select everything, and replace it with the contents of <code>appsscript.json</code> from this folder.</li>
+<li>Open <code>Code.gs</code>, select everything, and replace it with the contents of <code>Code.gs</code> from this folder.</li>
+<li>At the top of <code>Code.gs</code>, replace <code>PASTE_PROJECT_ID</code> with your Firebase <b>Project ID</b> (Firebase → ⚙️ Project settings → <b>Project ID</b>, e.g. <code>bedspace-1a2b3</code>). Keep the quotes:
+<pre>const FIREBASE_PROJECT_ID = 'bedspace-1a2b3';</pre></li>
+<li>Click <b class="ui">💾 Save</b>.</li>
+</ol>
+
+<h2>Step 3 · Allow it and set up the tab <span class="time">2 min</span></h2>
+<ol>
+<li>In the function menu at the top (next to <b class="ui">▷ Run</b>), choose <code>setupSheet</code> → <b class="ui">▷ Run</b>.</li>
+<li>Google asks for permission → <b class="ui">Review permissions</b> → choose your account. Because this is your own script, Google shows <b>“Google hasn’t verified this app”</b>: click <b class="ui">Advanced</b> → <b class="ui">Go to … (unsafe)</b> → <b class="ui">Allow</b>.
+<br><span style="color:var(--muted);font-size:14px">It asks to edit this spreadsheet, connect to an external service (your Firebase), run on a schedule, and access your Cloud Datastore/Firestore data.</span></li>
+<li>Back in the sheet, a tab named <b>Payments</b> now exists with the headers. Reload the sheet: a <b class="ui">Bedspace</b> menu appears at the top.</li>
+</ol>
+
+<h2>Step 4 · Test and turn on automatic sync <span class="time">2 min</span></h2>
+<ol>
+<li>Type one real payment into row 2 of <b>Payments</b>.</li>
+<li>Menu <b class="ui">Bedspace → Sync payments now</b>. A message says “1 payments synced”, and column I shows the time.</li>
+<li>Open your Bedspace website → <b class="ui">Billing → Google Sheet</b>: you’ll see “Last sync …”, and the tenant’s balance has dropped.</li>
+<li>Menu <b class="ui">Bedspace → Turn on automatic sync (every 5 minutes)</b>. Done: from now on, just type payments into the sheet.</li>
+</ol>
+<div class="ok">You can type payments from your phone too, in the <b>Google Sheets app</b>. The script runs on Google’s servers every 5 minutes; your computer doesn’t need to be on.</div>
+
+<h2>Important</h2>
+<ol>
+<li><b>Record each payment in one place only.</b> Once you use the sheet, don’t also tap “Record payment” in the app for the same payment, or it counts twice.</li>
+<li>Advances, deposits and move-out settlements are still handled in the app (New tenant, Move out & settle).</li>
+<li>To stop syncing: <b class="ui">Bedspace → Turn off automatic sync</b>.</li>
+</ol>
+
+<h2>If something goes wrong</h2>
+<ol>
+<li><b>“Firebase refused access (403)”</b>: the sheet’s Google account isn’t the Firebase project owner, or the Project ID is wrong. Open the sheet with the account you used to create Firebase, or add the sheet’s account in Firebase → ⚙️ <b>Users and permissions</b> as an Editor.</li>
+<li><b>“Cloud Firestore API has not been used in project …”</b>: open the link in the message and click <b class="ui">Enable</b>, wait 2 minutes, try again.</li>
+<li><b>Column I says “Incomplete…”</b>: that row is missing a date, amount, or both tenant name and bed.</li>
+<li><b>Payment shows under “Needs a tenant”</b>: the name didn’t match exactly one tenant. Pick the tenant there; it stays matched even if the sheet syncs again.</li>
+<li>Errors from automatic runs are listed in Apps Script → <b class="ui">Executions</b> (left menu).</li>
+</ol>
+</main></body></html>

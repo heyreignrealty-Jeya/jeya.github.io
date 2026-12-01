@@ -290,6 +290,7 @@ const addMonths=(p,n)=>{let[y,m]=p.split('-').map(Number);m+=n;y+=Math.floor((m-
 const addMonthsDate=(s,n)=>{const p=addMonths(s.slice(0,7),n);const d=Math.min(+s.slice(8),dim(p));return p+'-'+pad(d)};
 const fdate=s=>{if(!s)return '—';const[y,m,d]=s.split('-');return MON[+m-1]+' '+(+d)+', '+y};
 const fdateS=s=>{if(!s)return '—';const[,m,d]=s.split('-');return MON[+m-1]+' '+(+d)};
+const fmtDT=iso=>{try{return new Date(iso).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'})}catch(e){return String(iso||'')}};
 const fper=p=>{const[y,m]=p.split('-');return MONL[+m-1]+' '+y};
 const fperS=p=>{const[y,m]=p.split('-');return MON[+m-1]+' '+y.slice(2)};
 const inP=(d,p)=>!!d&&d.slice(0,7)===p;
@@ -342,7 +343,7 @@ const ECATS=['Electricity','Water','Internet','Salaries','Supplies','Repairs','T
 const NONCASH=['Deposit applied','Refund'];
 
 const DEFAULTS={rooms:DEFAULT_ROOMS,propertyName:'My Bedspace',address:'',currency:'₱',defaultRent:3500,dueDay:30,graceDays:5,penaltyPerDay:20,penaltyCap:500,waterRate:200,reminderDays:30,managerName:'',managerEmail:'',ownerName:'',ownerEmail:'',techName:'',techEmail:''};
-const S={tenants:[],maint:[],expenses:[],settings:Object.assign({},DEFAULTS),db:null,dl:null,local:false,
+const S={sheetPays:[],sheetMeta:null,rev:0,tenants:[],maint:[],expenses:[],settings:Object.assign({},DEFAULTS),db:null,dl:null,local:false,
  loaded:{tenants:false,maint:false,expenses:false,settings:false},slow:false,view:'home',stack:[],
  ui:{billPeriod:THISM,billTab:'bills',bedFilter:'all',calMonth:THISM,calDay:TODAY,tFilter:'active',tQ:'',mFilter:'active',rep:'monthly',repMonth:THISM,repYear:TODAY.slice(0,4),repQ:Math.floor((+TODAY.slice(5,7)-1)/3)+1,expMonth:THISM},
  sheetLive:null};
@@ -352,6 +353,7 @@ const COLL={tenants:'tenants',maint:'maintenance',expenses:'expenses'};
 const queues={};
 function saveErr(e){const c=e&&e.code;toast(c==='permission-denied'?'Your account isn\'t allowed to save. Add your email to the database rules (see setup guide).':c==='quota_exceeded'||c==='resource-exhausted'?'Storage is full. Delete old records and try again.':c==='invalid_argument'?'You don\'t have permission to save changes here.':'Couldn\'t save. Check your connection and try again.');}
 function put(key,obj){
+  S.rev++;
   const arr=S[key];const i=arr.findIndex(x=>x.id===obj.id);const c=clone(obj);
   if(i>=0)arr[i]=c;else arr.push(c);
   render();
@@ -361,6 +363,7 @@ function put(key,obj){
   return queues[path];
 }
 function del(key,id){
+  S.rev++;
   S[key]=S[key].filter(x=>x.id!==id);render();
   if(!S.db)return Promise.resolve();
   const path=COLL[key]+'/'+id;
@@ -376,9 +379,30 @@ const billTotal=b=>sum((b.items||[]).map(i=>i.amount));
    which stops growing on the day the bill is paid (or the move-out date). Penalties then join the
    ledger by date and payments settle everything oldest first. */
 function penaltyFor(due,endDate){const s=S.settings;const late=diffDays(due,endDate)-(+s.graceDays||0);if(late<=0)return {days:0,amt:0};return {days:late,amt:Math.min(+s.penaltyCap||0,late*(+s.penaltyPerDay||0))}}
+/* Payments typed into the Google Sheet arrive in the "sheetPayments" collection (written by the sheet's Apps Script).
+   Each row is matched to a tenant: a tenant picked in the app wins; otherwise by name, narrowed by bed when given. */
+const normName=n=>String(n||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const normBed=b=>String(b||'').toUpperCase().replace(/\s+/g,'').replace(/[^A-Z0-9.\-]/g,'');
+function autoMatch(p){
+  const nm=normName(p.name),bd=normBed(p.bed);
+  const byBed=t=>{const tb=normBed(t.bedId),lb=normBed(t.lastBed);if(!bd)return true;return bd.includes('-')?(tb===bd||lb===bd):(roomOf(tb)===bd||roomOf(lb)===bd)};
+  let c=[];
+  if(nm){const toks=nm.split(' ');const exact=S.tenants.filter(t=>normName(t.name)===nm);
+    c=exact.length?exact:S.tenants.filter(t=>{const tt=normName(t.name).split(' ');return toks.every(x=>tt.includes(x))});
+    if(bd){const c2=c.filter(byBed);if(c2.length)c=c2;else if(!exact.length)c=[]}
+    if(c.length>1){const act=c.filter(t=>t.status==='active');if(act.length===1)c=act}}
+  else if(bd){c=S.tenants.filter(t=>byBed(t)&&(!p.date||isLiving(t,p.date)))}
+  return c.length===1?c[0].id:null;
+}
+let _shIdx={k:null};
+function sheetIndex(){const k=S.sheetPays.length+':'+S.rev+':'+S.tenants.length;if(_shIdx.k===k&&_shIdx.src===S.sheetPays&&_shIdx.ts===S.tenants)return _shIdx;
+  const byT={},un=[],ign=[];
+  for(const p of S.sheetPays){const tid=p.tenantId==='ignore'?'ignore':(p.tenantId&&tById(p.tenantId)?p.tenantId:autoMatch(p));if(tid==='ignore'){ign.push(p);continue}if(tid)(byT[tid]=byT[tid]||[]).push(p);else un.push(p)}
+  _shIdx={k,src:S.sheetPays,ts:S.tenants,byT,un,ign};return _shIdx}
 function ledger(t){
   const base=(t.bills||[]).slice().sort((a,b)=>(a.due||'').localeCompare(b.due||''));
-  const pays=(t.payments||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  const sp=(sheetIndex().byT[t.id]||[]).map(p=>({id:'sh-'+p.id,date:p.date,amount:+p.amount||0,method:p.method||'Google Sheet',ref:p.ref||'',note:'From Google Sheet'+(p.note?' · '+p.note:''),sheet:true}));
+  const pays=(t.payments||[]).concat(sp).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
   const tot=base.map(billTotal);const rem=tot.slice();const paidOn=base.map(()=>null);
   let pool=0,bi=0;
   for(const p of pays){pool+=+p.amount||0;
@@ -492,7 +516,7 @@ function periodStats(P){
   let billed=0,collected=0,depApplied=0,refunds=0,rentBilled=0,penBilled=0;const pays=[];
   for(const t of S.tenants){
     for(const b of ledger(t).bills)if(b.period===P){billed+=b.total;if(b.kind==='penalty')penBilled+=b.total;rentBilled+=sum((b.items||[]).filter(i=>/rent/i.test(i.label)).map(i=>i.amount));}
-    for(const p of t.payments||[])if(inP(p.date,P)){if(p.method==='Deposit applied')depApplied+=+p.amount;else if(p.method==='Refund')refunds+=-p.amount;else{collected+=+p.amount;pays.push(Object.assign({t},p));}}
+    for(const p of ledger(t).pays)if(inP(p.date,P)){if(p.method==='Deposit applied')depApplied+=+p.amount;else if(p.method==='Refund')refunds+=-p.amount;else{collected+=+p.amount;pays.push(Object.assign({t},p));}}
   }
   const ref=end<TODAY?end:(start<=TODAY?TODAY:end);
   const occ=occupancyOn(ref);
@@ -545,6 +569,7 @@ function render(){
   if(S.dbError)h+='<div class="banner"><div><b>Can\'t read your data.</b> '+esc(S.dbError)+'</div></div>';
   if(allLoaded()&&!S.tenants.length&&S.view==='home')h+='<div class="banner info"><div><b>Welcome.</b> Add your first tenant with “New tenant”, or bring over your records from More → Settings → Restore from backup.</div></div>';
   if(S.tenants.some(t=>t.sample)||S.maint.some(m=>m.sample)||S.expenses.some(e=>e.sample))h+='<div class="banner info"><div><b>Example data.</b> These tenants, bills and repairs are samples so you can try every screen. Clear them in More → Settings before entering your real records.</div></div>';
+  if(S.view==='home'&&S.sheetPays.length){const u=sheetIndex().un.length;if(u)h+='<div class="banner"><div><b>'+u+' payment'+(u===1?'':'s')+' from Google Sheet need'+(u===1?'s':'')+' a tenant.</b> Open Billing → Google Sheet to assign '+(u===1?'it':'them')+'.</div></div>'}
   h+=(V[S.view]||V.home)();
   $('#main').innerHTML=h;
   if(S.sheetLive&&!$('#sheetWrap').hidden)S.sheetLive();
@@ -601,10 +626,18 @@ V.billing=()=>{
   h+='<div class="kpis">'+kpi('Billed',fmk(ps.billed),rows.length+' bills')+kpi('Collected',fmk(ps.collected),'payments dated in '+MON[+P.slice(5)-1])+kpi('Still unpaid',fmk(due),counts.unpaid+' unpaid · '+counts.partial+' partial')+kpi('Collection rate',ps.rate+'%','',Math.min(100,ps.rate))+'</div>';
   h+='<div class="btns"><button class="btn pri" data-act="gen">'+ic(I.bill)+'Generate '+MON[+P.slice(5)-1]+' bills</button><button class="btn" data-act="pay">'+ic(I.cash)+'Record payment</button></div><div class="muted" style="font-size:12.5px">'+esc(penaltyRule())+'. Penalties are added automatically.</div>';
   const tab=S.ui.billTab;
-  h+='<div class="seg">'+[['bills','Bills'],['payments','Payments'],['arrears','Arrears']].map(([k,l])=>'<button class="'+(tab===k?'on':'')+'" data-act="billTab" data-v="'+k+'">'+l+'</button>').join('')+'</div>';
+  const showSheet=!!(S.cloud||S.sheetMeta||S.sheetPays.length);const shUn=showSheet?sheetIndex().un.length:0;
+  h+='<div class="seg">'+[['bills','Bills'],['payments','Payments'],['arrears','Arrears'],...(showSheet?[['sheet','Google Sheet'+(shUn?' ('+shUn+')':'')]]:[])].map(([k,l])=>'<button class="'+(tab===k?'on':'')+'" data-act="billTab" data-v="'+k+'">'+l+'</button>').join('')+'</div>';
   if(tab==='bills'){
     h+='<div class="card list">'+(rows.length?rows.map(({t,b})=>{const st=b.status==='paid'?['Paid','p-good']:b.overdue?['Overdue','p-bad']:b.status==='partial'?['Partial','p-warn']:['Unpaid','p-idle'];
       return '<button class="row" data-act="tenant" data-id="'+t.id+'"><span class="mono muted" style="width:52px;flex:none">'+esc(t.bedId)+'</span><div class="main"><div class="t">'+esc(t.name)+'</div><div class="s">'+esc(b.label)+' · due '+fdateS(b.due)+(b.pen&&!b.pen.waived?' · <span style="color:var(--bad)">+'+fm(b.pen.amt)+' penalty</span>':'')+'</div></div><div class="end"><span class="amt">'+fm(b.total)+'</span><span class="pill '+st[1]+'">'+st[0]+'</span></div></button>'}).join(''):'<div class="empty">No bills for '+fper(P)+' yet. Tap “Generate bills” to bill every active tenant for this month.</div>')+'</div>';
+  }else if(tab==='sheet'){
+    const m=S.sheetMeta,ix=sheetIndex();
+    const opts=S.tenants.filter(t=>t.status==='active'||ledger(t).balance>0.5).sort((a,b)=>(a.bedId||'').localeCompare(b.bedId||''));
+    h+='<div class="card pad stack"><div style="font-weight:600">Payments from Google Sheet</div>'+(m?'<div class="muted" style="font-size:13px">Last sync '+esc(fmtDT(m.at))+' · '+(+m.rows||0)+' payments'+(+m.skipped?' · '+(+m.skipped)+' incomplete rows skipped':'')+(m.sheet?' · '+esc(m.sheet):'')+'</div>':'<div class="muted" style="font-size:13px">Not connected yet. Follow the Google Sheet guide. Payments typed into the sheet will show up here within 5 minutes.</div>')+'<div class="muted" style="font-size:12.5px">Record each payment in one place only: in the sheet, or with “Record payment”, not both.</div></div>';
+    h+='<section><div class="sec-h"><h2>Needs a tenant</h2><span class="muted" style="font-size:12px">'+ix.un.length+'</span></div><div class="card list">'+(ix.un.length?ix.un.map(p=>'<div class="trig"><div class="main"><div style="display:flex;justify-content:space-between;gap:10px"><div style="min-width:0"><div style="font-weight:600">'+esc(p.name||'(no name)')+(p.bed?' <span class="mono muted">'+esc(p.bed)+'</span>':'')+'</div><div class="muted" style="font-size:12.5px">'+fdate(p.date)+' · '+esc(p.method||'')+(p.ref?' · '+esc(p.ref):'')+(p.row?' · sheet row '+esc(p.row):'')+'</div></div><b class="num">'+fm(p.amount)+'</b></div><div class="acts"><select id="as_'+esc(p.id)+'" style="min-height:32px;border:1px solid var(--line);border-radius:8px;background:var(--surface);max-width:100%"><option value="">Choose tenant…</option>'+opts.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.bedId+' · '+t.name)+'</option>').join('')+'</select><button class="btn sm pri" data-act="assignSheet" data-id="'+esc(p.id)+'">Assign</button><button class="btn sm" data-act="ignoreSheet" data-id="'+esc(p.id)+'">Not rent</button></div></div></div>').join(''):'<div class="empty">Every sheet payment is matched to a tenant.</div>')+'</div></section>';
+    const matched=Object.entries(ix.byT).flatMap(([tid,ps])=>ps.map(p=>({p,t:tById(tid)}))).sort((a,b)=>(b.p.date||'').localeCompare(a.p.date||'')).slice(0,30);
+    h+='<section><div class="sec-h"><h2>Recently matched</h2></div><div class="card list">'+(matched.length?matched.map(({p,t})=>'<button class="row" data-act="tenant" data-id="'+esc(t.id)+'"><div class="main"><div class="t">'+esc(t.name)+' <span class="mono muted">'+esc(t.bedId)+'</span></div><div class="s">'+fdate(p.date)+' · '+esc(p.method||'')+(p.ref?' · '+esc(p.ref):'')+(p.name&&normName(p.name)!==normName(t.name)?' · sheet: '+esc(p.name):'')+'</div></div><div class="end"><span class="amt">'+fm(p.amount)+'</span></div></button>').join(''):'<div class="empty">None yet.</div>')+'</div></section>';
   }else if(tab==='payments'){
     h+='<div class="card list">'+(ps.pays.length?ps.pays.slice().reverse().map(p=>'<button class="row" data-act="tenant" data-id="'+p.t.id+'"><div class="main"><div class="t">'+esc(p.t.name)+'</div><div class="s">'+fdate(p.date)+' · '+esc(p.method)+(p.ref?' · '+esc(p.ref):'')+(p.note?' · '+esc(p.note):'')+'</div></div><div class="end"><span class="amt">'+fm(p.amount)+'</span></div></button>').join(''):'<div class="empty">No payments recorded in '+fper(P)+'.</div>')+'</div>';
   }else{
@@ -854,7 +887,7 @@ function sheetTenant(id){
     if(t.settlement){const s=t.settlement;h+='<div class="sumbox"><div class="lbl">Move-out settlement · '+fdate(t.moveOut)+'</div><div class="ln"><span>Balance before move-out</span><span>'+fm(s.priorBalance)+'</span></div><div class="ln"><span>Final charges</span><span>'+fm(s.charges)+'</span></div><div class="ln"><span>Deposit applied</span><span>−'+fm(s.depositApplied)+'</span></div><div class="ln tot"><span>'+(s.net>0?'Tenant owed':s.net<0?'Refunded':'Settled')+'</span><span>'+fm(Math.abs(s.net))+'</span></div>'+(s.net>0?'<div class="ln"><span>Collected at move-out</span><span>'+fm(s.collected)+'</span></div>':'')+'</div>';}
     h+='<section><div class="sec-h"><h2>Ledger</h2><span class="muted num" style="font-size:12px">billed '+fm(L.billed)+' · paid '+fm(L.paid)+'</span></div>';
     const lines=[...L.bills.map(b=>({d:b.due,html:'<tr><td>'+fdateS(b.due)+'</td><td>'+esc(b.label)+'<div class="muted" style="font-size:11px">'+(b.items||[]).map(i=>esc(i.label)+' '+fm(i.amount)).join(' · ')+'</div></td><td class="r">'+fm(b.total)+'</td><td class="r"></td><td><span class="pill '+(b.status==='paid'?'p-good':b.overdue?'p-bad':b.status==='partial'?'p-warn':'p-idle')+'">'+(b.status==='paid'?'Paid':b.overdue?'Overdue':b.status==='partial'?'Partial':'Unpaid')+'</span>'+(b.kind==='penalty'?(b.accruing?'<div class="muted" style="font-size:11px;margin-top:3px">still adding up</div>':'')+'<div style="margin-top:4px"><button class="btn sm" data-act="waive" data-id="'+t.id+'" data-b="'+esc(b.forBill)+'" data-v="1" data-confirm>Waive</button></div>':'')+(b.pen&&b.pen.waived?'<div class="muted" style="font-size:11px;margin-top:3px">Penalty '+fm(b.pen.amt)+' waived</div><div style="margin-top:4px"><button class="btn sm" data-act="waive" data-id="'+t.id+'" data-b="'+esc(b.id)+'" data-v="0">Restore</button></div>':'')+'</td></tr>'})),
-      ...L.pays.map(p=>({d:p.date,html:'<tr><td>'+fdateS(p.date)+'</td><td>'+esc(p.method)+(p.ref?' · '+esc(p.ref):'')+(p.note?'<div class="muted" style="font-size:11px">'+esc(p.note)+'</div>':'')+'</td><td class="r"></td><td class="r">'+fm(p.amount)+'</td><td><button class="btn sm danger" data-act="delPay" data-id="'+t.id+'" data-p="'+p.id+'" data-confirm>Void</button></td></tr>'}))].sort((a,b)=>b.d.localeCompare(a.d));
+      ...L.pays.map(p=>({d:p.date,html:'<tr><td>'+fdateS(p.date)+'</td><td>'+esc(p.method)+(p.ref?' · '+esc(p.ref):'')+(p.note?'<div class="muted" style="font-size:11px">'+esc(p.note)+'</div>':'')+'</td><td class="r"></td><td class="r">'+fm(p.amount)+'</td><td>'+(p.sheet?'<span class="pill p-acc">Sheet</span>':'<button class="btn sm danger" data-act="delPay" data-id="'+t.id+'" data-p="'+p.id+'" data-confirm>Void</button>')+'</td></tr>'}))].sort((a,b)=>b.d.localeCompare(a.d));
     h+='<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Item</th><th class="r">Charge</th><th class="r">Payment</th><th></th></tr></thead><tbody>'+(lines.length?lines.map(x=>x.html).join(''):'<tr><td colspan="5" class="muted">No entries</td></tr>')+'</tbody></table></div></section>';
     if(t.status!=='active')h+='<div><button class="btn sm danger" data-act="delTenant" data-id="'+t.id+'" data-confirm>Delete tenant record</button></div>';
     return h;};
@@ -1071,6 +1104,8 @@ A.transfer=d=>formTransfer(d.id);
 A.moveout=d=>formMoveOut(d.id);
 A.gen=formGenerate;
 A.waive=async d=>{const t=clone(tById(d.id));const b=(t.bills||[]).find(x=>x.id===d.b);if(!b)return;if(d.v==='1')b.penaltyWaived=true;else delete b.penaltyWaived;await put('tenants',t);toast(d.v==='1'?'Penalty waived':'Penalty restored')};
+A.assignSheet=async d=>{const sel=document.getElementById('as_'+d.id);const tid=sel&&sel.value;if(!tid)return toast('Choose a tenant first.');const p=S.sheetPays.find(x=>x.id===d.id);if(!p||!S.db)return;const data=Object.assign({},p,{tenantId:tid});delete data.id;try{await S.db.collection('sheetPayments').doc(d.id).set(data);toast('Assigned to '+tById(tid).name)}catch(e){saveErr(e)}};
+A.ignoreSheet=async d=>{const p=S.sheetPays.find(x=>x.id===d.id);if(!p||!S.db)return;const data=Object.assign({},p,{tenantId:'ignore'});delete data.id;try{await S.db.collection('sheetPayments').doc(d.id).set(data);toast('Marked as not rent')}catch(e){saveErr(e)}};
 A.delPay=async d=>{const t=clone(tById(d.id));t.payments=(t.payments||[]).filter(p=>p.id!==d.p);await put('tenants',t);toast('Payment voided')};
 A.delTenant=async d=>{await del('tenants',d.id);closeSheet();toast('Tenant record deleted')};
 A.newRepair=d=>formRepair(null,{room:d.room,bed:d.bed});
@@ -1161,16 +1196,18 @@ function subscribe(db){
   unsubs.push(db.collection('maintenance').onSnapshot(s=>{S.maint=mapDocs(s);done('maint',s)},onErr('maint')));
   unsubs.push(db.collection('expenses').onSnapshot(s=>{S.expenses=mapDocs(s);done('expenses',s)},onErr('expenses')));
   unsubs.push(db.doc('settings/main').onSnapshot(s=>{S.settings=Object.assign({},DEFAULTS,s.exists?clone(s.data()):{});done('settings',s)},onErr('settings')));
+  unsubs.push(db.collection('sheetPayments').onSnapshot(s=>{S.sheetPays=mapDocs(s);render()},()=>{}));
+  unsubs.push(db.doc('meta/sheetSync').onSnapshot(s=>{S.sheetMeta=s.exists?clone(s.data()):null;render()},()=>{}));
 }
 const FB='https://www.gstatic.com/firebasejs/10.12.2/';
 const loadScript=src=>new Promise((ok,no)=>{const el=document.createElement('script');el.src=src;el.onload=ok;el.onerror=()=>no(new Error('load '+src));document.head.appendChild(el)});
 async function initCloud(cfg){
   await loadScript(FB+'firebase-app-compat.js');await loadScript(FB+'firebase-auth-compat.js');await loadScript(FB+'firebase-firestore-compat.js');
-  firebase.initializeApp(cfg);
+  firebase.initializeApp(cfg);S.cloud=true;
   const fs=firebase.firestore();try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}
   firebase.auth().onAuthStateChanged(u=>{
     if(u){S.user=u.email;$('#login').hidden=true;subscribe(fs)}
-    else{S.user='';unsubs.forEach(x=>{try{x()}catch(e){}});unsubs=[];S.tenants=[];S.maint=[];S.expenses=[];$('#login').hidden=false;render()}
+    else{S.user='';unsubs.forEach(x=>{try{x()}catch(e){}});unsubs=[];S.tenants=[];S.maint=[];S.expenses=[];S.sheetPays=[];S.sheetMeta=null;$('#login').hidden=false;render()}
   });
 }
 const AUTHMSG={'auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'No account with that email. Add it in Firebase → Authentication → Users.','auth/invalid-email':'That email address isn\'t valid.','auth/too-many-requests':'Too many attempts. Wait a few minutes and try again.','auth/network-request-failed':'No connection. Check your internet and try again.','auth/user-disabled':'This account has been disabled.'};
